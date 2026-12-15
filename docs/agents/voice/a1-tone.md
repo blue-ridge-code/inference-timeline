@@ -64,9 +64,8 @@ into "Project setting" as-is; the full A1–B3 workshop is what refines it later
 
 ## Project setting
 
-<!-- Filled at kickoff when voice matters; otherwise the template defaults apply.
-     Suggested format:
-       Tone words: …  ·  Anti-tone: …
-       NN/g: funny↔serious _/5 · formal↔casual _/5 · respectful↔irreverent _/5 ·
-             enthusiastic↔matter-of-fact _/5
-       Reader arrival state: …                                    -->
+kickoff default — median, unrefined (2026-12-15).
+
+Tone words: plain, precise, skeptical  ·  Anti-tone: hype, breathless, salesy
+NN/g: funny↔serious 3/5 · formal↔casual 3/5 · respectful↔irreverent 3/5 · enthusiastic↔matter-of-fact 3/5
+Reader arrival state: neutral/attentive

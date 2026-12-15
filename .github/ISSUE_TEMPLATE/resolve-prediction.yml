@@ -1,0 +1,23 @@
+name: Resolve a prediction
+description: Evidence that a prediction's criteria were met or failed
+labels: [predictions]
+body:
+  - type: input
+    id: pid
+    attributes: { label: Prediction id }
+    validations: { required: true }
+  - type: dropdown
+    id: status
+    attributes: { label: Proposed status, options: [confirmed, partial, refuted, withdrawn] }
+    validations: { required: true }
+  - type: textarea
+    id: criteria
+    attributes: { label: Criterion by criterion, description: "c1: met / not met, with evidence" }
+    validations: { required: true }
+  - type: input
+    id: realizer
+    attributes: { label: Real node that fulfils a frontier node (if any) }
+  - type: textarea
+    id: sources
+    attributes: { label: Evidence sources }
+    validations: { required: true }

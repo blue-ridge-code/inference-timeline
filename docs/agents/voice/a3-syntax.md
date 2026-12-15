@@ -61,5 +61,4 @@ as-is; the full A1–B3 workshop is what refines it later.
 
 ## Project setting
 
-<!-- Filled at kickoff when voice matters. Suggested format:
-       Norm: … · Variation: … · Allowed: … · Banned: …  -->
+kickoff default — median, unrefined (2026-12-15).

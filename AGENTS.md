@@ -44,6 +44,8 @@ Default autonomy: act freely on **local, reversible** work. **Always ask first**
 - Changing accepted project scope, privacy posture, or governance
 - Participant or human-subject data — collecting, storing, or sharing it
 - Device or hardware permissions — camera, mic, USB/ADB, sideloading
+- **Project gate (kickoff 2026-12-15):** committing a new prediction to
+  `data/inference-timeline.json` — predictions are frozen once merged (`docs/predictions.md`)
 
 Prohibitions are stated positively (what to do instead), and the human-owned list above can
 only grow at kickoff or by explicit user decision — never shrink it silently. None of these
@@ -120,6 +122,16 @@ not by re-dumping. Full conventions: `docs/agents/token-efficiency.md`.
 | `wiki.md` | Optional Karpathy knowledge layer (raw/wiki/index/log) |
 | `language.md` | Language persona system hub — precedence, layers, always-avoid list |
 | `voice/` | Writer's voice component guides (A1 tone … B3 attitude) + research notes; kickoff fills each guide's Project setting |
+
+## Project rules (inference-timeline)
+
+- `data/inference-timeline.json` is the source of truth; `site/` holds no content. Run
+  `python scripts/check_timeline.py` before proposing any data change.
+- Never delete or rename node, edge or prediction ids. Never edit a committed prediction's
+  claim, criteria, `made_on`, `author` or `check_by`. Append corrections; don't overwrite.
+- No probabilities without an authoritative source. Label every metric's `basis`.
+- Data model and editorial rules: `docs/data-model.md`, `docs/predictions.md`,
+  `docs/editorial-standards.md`.
 
 ## Conventions
 

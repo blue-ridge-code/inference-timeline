@@ -1,0 +1,24 @@
+name: check-timeline
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install jsonschema
+      - name: Schema and references
+        run: python scripts/check_timeline.py
+      - name: Frozen history vs base branch
+        if: github.event_name == 'pull_request'
+        run: |
+          if git show "origin/${{ github.base_ref }}:data/inference-timeline.json" > /tmp/prev.json 2>/dev/null; then
+            python scripts/check_timeline.py data/inference-timeline.json schema/inference-timeline.schema.json /tmp/prev.json
+          else
+            echo "No previous data on base branch; skipping immutability check."
+          fi

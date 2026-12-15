@@ -1,0 +1,3661 @@
+{
+  "schema_version": "1.1",
+  "meta": {
+    "title": "How inference gets cheaper: lineages, convergence and the adjacent possible",
+    "as_of": "2026-12-15",
+    "thesis": "Toolkits are converging. Memory traffic, not arithmetic, limits inference, so each lineage either moves fewer bytes or moves memory off HBM and advanced packaging.",
+    "extends": "raschka-llm-gallery",
+    "notes": [
+      "Data holds no layout. Renderers derive positions from dates, lanes and order.",
+      "board_date on undated or speculative items is a placement hint only, not a forecast.",
+      "Metrics marked 'vendor claim' or 'authors' claim' are unverified.",
+      "All edges point from influence to descendant; the edge type is read from the descendant's side (a critique 'critiques' its source).",
+      "The thesis holds for decode at small batch. Prefill and large-batch serving are compute-bound; lineages are not all aimed at the same bottleneck.",
+      "Corrections to dated history are logged per node in 'corrections' rather than silently overwritten.",
+      "Predictions are frozen once committed: claim, criteria, made_on and check_by never change. Revise by adding a new prediction with 'supersedes' and withdrawing the old one."
+    ],
+    "extension_rules": [
+      "Add a node anywhere in time: give it a new kebab-case id, an existing or new lane, and a date with date_precision. Never reuse or renumber ids; renderers and story beats reference them.",
+      "Extend backward or forward by adding nodes before time.start or after time.horizon, then widening those two fields. Lanes are open at both ends.",
+      "Add a lineage by appending a lane with a family and an order value. Add a toolkit family the same way.",
+      "Fill in detail on any node with metrics, actors, sources, caveat or new fields; renderers must ignore fields they don't know.",
+      "When an open_slot or adjacent_possible node comes true, add the real node and an edge of type 'realizes' from it to the placeholder, rather than editing the placeholder away.",
+      "Record influence as edges, never as layout. A node can have any number of incoming edges from any lanes.",
+      "Add a prediction by appending to 'predictions' with status 'open'. Resolve it by setting status, resolved_on, per-criterion 'met' and evidence; never edit its claim or criteria.",
+      "When reality arrives for a frontier node, add the real node, a 'realizes' edge to the placeholder, and resolve the linked predictions."
+    ],
+    "renderer_hints": {
+      "board_date": "Placement hint for undated or speculative nodes; not a forecast.",
+      "story": "Ordered beats. A web scroller or video steps through them: pan the time window, highlight focus_nodes and the edges between them, dim the rest, show narration.",
+      "highlight_influence": "For any focused node, its incoming edges (any lane) are its influences; its outgoing edges are its descendants.",
+      "predictions": "Show open predictions on frontier nodes; scorecard counts by status over resolved_on."
+    }
+  },
+  "time": {
+    "start": "2017-01",
+    "now": "2026-12-15",
+    "horizon": "2028-12",
+    "open_start": true,
+    "open_end": true,
+    "scale_hint": [
+      {
+        "from": "2017-01",
+        "to": "2024-01",
+        "units_per_year": 100
+      },
+      {
+        "from": "2024-01",
+        "to": "2029-01",
+        "units_per_year": 400
+      }
+    ]
+  },
+  "vocab": {
+    "kind": {
+      "paper": "Source paper or technique",
+      "model": "Released model",
+      "product": "Shipped product or chip",
+      "event": "Deal, order or release event",
+      "critique": "Paper disputing a claim",
+      "expected": "Announced, not shipped",
+      "adjacent_possible": "Buildable now by combining existing nodes",
+      "open_slot": "Placeholder for an unknown future entrant"
+    },
+    "date_status": {
+      "confirmed": "Date from a source",
+      "estimated": "Approximate or inferred",
+      "expected": "Announced future date",
+      "speculative": "No date; a window"
+    },
+    "date_precision": [
+      "day",
+      "month",
+      "quarter",
+      "year",
+      "window",
+      "unknown"
+    ],
+    "edge_type": {
+      "builds_on": "Directly extends",
+      "combines": "Merges lineages in one model or product",
+      "enables": "Makes possible",
+      "runs_on": "Deployed on",
+      "critiques": "Disputes",
+      "acquires": "Ownership change",
+      "would_combine": "Inputs to an adjacent-possible node",
+      "realizes": "A real node that fulfils (fully or partly) an open slot or adjacent-possible node"
+    },
+    "prediction_status": {
+      "open": "Not yet resolved",
+      "confirmed": "All criteria met",
+      "refuted": "Check-by passed or a criterion failed",
+      "partial": "Some criteria met by check-by",
+      "withdrawn": "Retracted or superseded"
+    }
+  },
+  "families": [
+    {
+      "id": "model-math",
+      "name": "Model math",
+      "question": "How much compute and memory does each token need?"
+    },
+    {
+      "id": "decoding",
+      "name": "Decoding",
+      "question": "How many tokens per expensive forward pass?"
+    },
+    {
+      "id": "formats",
+      "name": "Number formats",
+      "question": "How many bytes per weight?"
+    },
+    {
+      "id": "perception",
+      "name": "Vision as compression",
+      "question": "Can pixels carry text more cheaply than tokens?"
+    },
+    {
+      "id": "hardware",
+      "name": "Inference hardware",
+      "question": "Where does the memory live, and which supply chain does it depend on?"
+    },
+    {
+      "id": "frontier",
+      "name": "Frontier",
+      "question": "What could be built next, and by whom?"
+    }
+  ],
+  "lanes": [
+    {
+      "id": "core",
+      "family": "model-math",
+      "name": "Transformer core",
+      "question": "The base block: norms, positions, decoder layout",
+      "order": 0,
+      "open_start": true,
+      "open_end": true
+    },
+    {
+      "id": "moe",
+      "family": "model-math",
+      "name": "Mixture of experts",
+      "question": "Fewer active parameters per token",
+      "order": 1,
+      "open_start": true,
+      "open_end": true
+    },
+    {
+      "id": "sparse",
+      "family": "model-math",
+      "name": "Sparse attention",
+      "question": "Read fewer past tokens per query",
+      "order": 2,
+      "open_start": true,
+      "open_end": true
+    },
+    {
+      "id": "kv",
+      "family": "model-math",
+      "name": "KV-cache compression",
+      "question": "Store less per past token",
+      "order": 3,
+      "open_start": true,
+      "open_end": true
+    },
+    {
+      "id": "linear",
+      "family": "model-math",
+      "name": "Linear & state-space layers",
+      "question": "Fixed-size memory instead of a growing cache",
+      "order": 4,
+      "open_start": true,
+      "open_end": true
+    },
+    {
+      "id": "spec",
+      "family": "decoding",
+      "name": "Speculative decoding",
+      "question": "Draft cheaply, verify in one pass",
+      "order": 5,
+      "open_start": true,
+      "open_end": true
+    },
+    {
+      "id": "diffusion",
+      "family": "decoding",
+      "name": "Diffusion LMs",
+      "question": "Generate many tokens in parallel",
+      "order": 6,
+      "open_start": true,
+      "open_end": true
+    },
+    {
+      "id": "lowbit",
+      "family": "formats",
+      "name": "Low-bit floats",
+      "question": "8- and 4-bit weights and activations",
+      "order": 7,
+      "open_start": true,
+      "open_end": true
+    },
+    {
+      "id": "ternary",
+      "family": "formats",
+      "name": "Ternary weights",
+      "question": "Weights of -1, 0, +1",
+      "order": 8,
+      "open_start": true,
+      "open_end": true
+    },
+    {
+      "id": "vision",
+      "family": "perception",
+      "name": "Vision as compression",
+      "question": "Render text or context as images",
+      "order": 9,
+      "open_start": true,
+      "open_end": true
+    },
+    {
+      "id": "sram",
+      "family": "hardware",
+      "name": "SRAM-first chips",
+      "question": "Weights and cache in on-chip SRAM",
+      "order": 10,
+      "open_start": true,
+      "open_end": true
+    },
+    {
+      "id": "lpddr",
+      "family": "hardware",
+      "name": "Commodity-memory accelerators",
+      "question": "LPDDR/GDDR instead of HBM",
+      "order": 11,
+      "open_start": true,
+      "open_end": true
+    },
+    {
+      "id": "hardwired",
+      "family": "hardware",
+      "name": "Hardwired models",
+      "question": "Weights etched into the chip",
+      "order": 12,
+      "open_start": true,
+      "open_end": true
+    },
+    {
+      "id": "domestic",
+      "family": "hardware",
+      "name": "Domestic Chinese stack",
+      "question": "Ascend chips, domestic HBM, own software",
+      "order": 13,
+      "open_start": true,
+      "open_end": true
+    },
+    {
+      "id": "photonic",
+      "family": "hardware",
+      "name": "Photonic & analog compute",
+      "question": "Compute with light or analog circuits",
+      "order": 14,
+      "open_start": true,
+      "open_end": true
+    },
+    {
+      "id": "convergence",
+      "family": "frontier",
+      "name": "Convergences (adjacent possible)",
+      "question": "Combinations buildable from existing pieces",
+      "order": 15,
+      "open_start": true,
+      "open_end": true
+    },
+    {
+      "id": "entrants",
+      "family": "frontier",
+      "name": "New entrants & lineages",
+      "question": "Open slots for what is not yet visible",
+      "order": 16,
+      "open_start": true,
+      "open_end": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "transformer",
+      "lane": "core",
+      "label": "Transformer",
+      "date": "2017-06",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "Google"
+      ],
+      "summary": "Attention-only encoder-decoder; the shared ancestor of every lane.",
+      "metrics": [],
+      "sources": [
+        "arxiv-1706.03762"
+      ]
+    },
+    {
+      "id": "rmsnorm",
+      "lane": "core",
+      "label": "RMSNorm",
+      "date": "2019-10",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "Univ. of Edinburgh",
+        "Univ. of Zurich"
+      ],
+      "summary": "Cheaper normalization; later standard in LLaMA-style decoders.",
+      "metrics": [],
+      "sources": [
+        "arxiv-1910.07467",
+        "raschka-llm-gallery"
+      ]
+    },
+    {
+      "id": "rope",
+      "lane": "core",
+      "label": "RoPE (RoFormer)",
+      "date": "2021-04",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "Zhuiyi"
+      ],
+      "summary": "Rotary position embeddings.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2104.09864"
+      ]
+    },
+    {
+      "id": "llama",
+      "lane": "core",
+      "label": "LLaMA",
+      "date": "2023-02",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "model",
+      "actors": [
+        "Meta"
+      ],
+      "summary": "Decoder recipe: RoPE, RMSNorm, SwiGLU.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2302.13971"
+      ]
+    },
+    {
+      "id": "llama4",
+      "lane": "core",
+      "label": "Llama 4 (iRoPE)",
+      "date": "2025-04",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "model",
+      "actors": [
+        "Meta"
+      ],
+      "summary": "Interleaves RoPE and NoPE layers.",
+      "metrics": [],
+      "sources": [
+        "raschka-llm-gallery"
+      ]
+    },
+    {
+      "id": "qwen3",
+      "lane": "core",
+      "label": "Qwen3-8B",
+      "date": "2025-04-29",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "model",
+      "actors": [
+        "Alibaba"
+      ],
+      "summary": "32 query heads, 8 KV heads, QK-Norm.",
+      "metrics": [],
+      "sources": [
+        "raschka-llm-gallery"
+      ]
+    },
+    {
+      "id": "openeurollm",
+      "lane": "core",
+      "label": "OpenEuroLLM Prelude",
+      "date": "2026-12-03",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "model",
+      "actors": [
+        "OpenEuroLLM"
+      ],
+      "summary": "9B dense decoder in the Qwen3 style.",
+      "metrics": [],
+      "sources": [
+        "raschka-llm-gallery",
+        "ltd-prelude"
+      ],
+      "corrections": [
+        {
+          "on": "2026-12-15",
+          "field": "date",
+          "was": "2026-12-02",
+          "now": "2026-12-03",
+          "source": "ltd-prelude"
+        }
+      ],
+      "verified_on": "2026-12-15"
+    },
+    {
+      "id": "gshard",
+      "lane": "moe",
+      "label": "GShard",
+      "date": "2020-06",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "Google"
+      ],
+      "summary": "Top-2 mixture of experts every other layer.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2006.16668"
+      ]
+    },
+    {
+      "id": "mixtral",
+      "lane": "moe",
+      "label": "Mixtral 8x7B",
+      "date": "2023-12",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "model",
+      "actors": [
+        "Mistral"
+      ],
+      "summary": "Top-2 of 8 experts in every layer.",
+      "metrics": [],
+      "sources": [
+        "raschka-llm-gallery"
+      ]
+    },
+    {
+      "id": "deepseekmoe",
+      "lane": "moe",
+      "label": "DeepSeekMoE",
+      "date": "2024-01",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "DeepSeek"
+      ],
+      "summary": "Fine-grained routed experts plus shared experts.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2401.06066"
+      ]
+    },
+    {
+      "id": "latentmoe",
+      "lane": "moe",
+      "label": "LatentMoE",
+      "date": "2025-12-15",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "NVIDIA"
+      ],
+      "summary": "Experts operate in a compressed latent space.",
+      "metrics": [],
+      "sources": [
+        "raschka-llm-gallery"
+      ]
+    },
+    {
+      "id": "kolibri",
+      "lane": "moe",
+      "label": "Kolibri-1",
+      "date": "2026-10-03",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "model",
+      "actors": [
+        "Aleph Alpha"
+      ],
+      "summary": "78B total, 3.46B active: 6 of 384 experts plus 1 shared; 4:1 sliding-window/global attention.",
+      "metrics": [
+        {
+          "name": "active parameters",
+          "value": 3.46,
+          "unit": "B",
+          "basis": "reported"
+        }
+      ],
+      "sources": [
+        "raschka-llm-gallery",
+        "marktech-kolibri"
+      ],
+      "corrections": [
+        {
+          "on": "2026-12-15",
+          "field": "actors",
+          "was": [
+            "Germany"
+          ],
+          "now": [
+            "Aleph Alpha"
+          ],
+          "source": "marktech-kolibri",
+          "note": "Was listed as a country"
+        }
+      ],
+      "verified_on": "2026-12-15"
+    },
+    {
+      "id": "sparse-transformer",
+      "lane": "sparse",
+      "label": "Sparse Transformer",
+      "date": "2019-04",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "OpenAI"
+      ],
+      "summary": "Fixed sparse attention patterns.",
+      "metrics": [],
+      "sources": [
+        "arxiv-1904.10509"
+      ]
+    },
+    {
+      "id": "longformer",
+      "lane": "sparse",
+      "label": "Longformer",
+      "date": "2020-04",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "Allen AI"
+      ],
+      "summary": "Sliding-window attention.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2004.05150"
+      ]
+    },
+    {
+      "id": "nsa",
+      "lane": "sparse",
+      "label": "NSA",
+      "date": "2025-02",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "DeepSeek"
+      ],
+      "summary": "Hardware-aligned, natively trainable sparse attention.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2502.11089"
+      ]
+    },
+    {
+      "id": "dsa",
+      "lane": "sparse",
+      "label": "DSA (V3.2-Exp)",
+      "date": "2025-09-29",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "model",
+      "actors": [
+        "DeepSeek"
+      ],
+      "summary": "Indexer selects tokens per query.",
+      "metrics": [],
+      "sources": [
+        "raschka-llm-gallery"
+      ]
+    },
+    {
+      "id": "msa",
+      "lane": "sparse",
+      "label": "MSA",
+      "date": "2026-06",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "MiniMax"
+      ],
+      "summary": "Block-sparse top-k selection over GQA groups.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2606.13392"
+      ]
+    },
+    {
+      "id": "msa2",
+      "lane": "sparse",
+      "label": "MSA2 / MiniMax-M4",
+      "date": "2026-12-04",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "model",
+      "actors": [
+        "MiniMax",
+        "Peking University"
+      ],
+      "summary": "Sparse attention co-designed with GPU limits, in every layer of the 2.74T-parameter MiniMax-M4.",
+      "metrics": [
+        {
+          "name": "KV cache per token per layer vs MiniMax-M3",
+          "value": "4x smaller",
+          "unit": null,
+          "basis": "authors' claim"
+        },
+        {
+          "name": "FP8 decode sparse-attention TFLOP/s vs MSA",
+          "value": "8.00x",
+          "unit": null,
+          "basis": "authors' claim"
+        }
+      ],
+      "sources": [
+        "arxiv-2612.07395",
+        "arxiv-2612.11484"
+      ],
+      "verified_on": "2026-12-15",
+      "predictions": [
+        "p-hardwired-hybrid"
+      ]
+    },
+    {
+      "id": "gqa",
+      "lane": "kv",
+      "label": "GQA",
+      "date": "2023-05",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "Google"
+      ],
+      "summary": "Query heads share KV heads.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2305.13245"
+      ]
+    },
+    {
+      "id": "mla",
+      "lane": "kv",
+      "label": "MLA (DeepSeek-V2)",
+      "date": "2024-05",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "DeepSeek"
+      ],
+      "summary": "Multi-head latent attention compresses the KV cache.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2405.04434"
+      ]
+    },
+    {
+      "id": "mistral-large-3",
+      "lane": "kv",
+      "label": "Mistral Large 3",
+      "date": "2025-12-02",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "model",
+      "actors": [
+        "Mistral"
+      ],
+      "summary": "673B with MLA and fine-grained MoE.",
+      "metrics": [],
+      "sources": [
+        "raschka-llm-gallery"
+      ]
+    },
+    {
+      "id": "mistral-large-4",
+      "lane": "kv",
+      "label": "Mistral Large 4",
+      "date": "2026-10-06",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "model",
+      "actors": [
+        "Mistral"
+      ],
+      "summary": "1T MoE combining MLA, DSA and 3:1 local/global layers.",
+      "metrics": [],
+      "sources": [
+        "raschka-llm-gallery",
+        "mistral-large-4"
+      ],
+      "corrections": [
+        {
+          "on": "2026-12-15",
+          "field": "date",
+          "was": "2026-10-29",
+          "now": "2026-10-06",
+          "source": "mistral-large-4",
+          "note": "Public preview Oct 6; weights ~Oct 29"
+        }
+      ],
+      "verified_on": "2026-12-15",
+      "caveat": "Attention details (MLA, DSA, 3:1 layers) come from the LLM gallery, not checked against a Mistral paper."
+    },
+    {
+      "id": "deltanet",
+      "lane": "linear",
+      "label": "DeltaNet",
+      "date": "2021-02",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "IDSIA"
+      ],
+      "summary": "Delta rule for linear attention.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2102.11174"
+      ]
+    },
+    {
+      "id": "mamba",
+      "lane": "linear",
+      "label": "Mamba",
+      "date": "2023-12",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "CMU",
+        "Princeton"
+      ],
+      "summary": "Selective state-space model, linear time.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2312.00752"
+      ]
+    },
+    {
+      "id": "gated-deltanet",
+      "lane": "linear",
+      "label": "Gated DeltaNet",
+      "date": "2024-12",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "NVIDIA",
+        "MIT"
+      ],
+      "summary": "Gating plus delta rule.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2412.06464"
+      ]
+    },
+    {
+      "id": "qwen3-next",
+      "lane": "linear",
+      "label": "Qwen3-Next",
+      "date": "2025-09-11",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "model",
+      "actors": [
+        "Alibaba"
+      ],
+      "summary": "36 Gated DeltaNet layers, 12 gated attention layers.",
+      "metrics": [],
+      "sources": [
+        "raschka-llm-gallery"
+      ]
+    },
+    {
+      "id": "mamba-3",
+      "lane": "linear",
+      "label": "Mamba-3",
+      "date": "2026-03-16",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "Lahoti et al."
+      ],
+      "summary": "Third-generation state-space layer.",
+      "metrics": [],
+      "sources": [
+        "raschka-llm-gallery"
+      ]
+    },
+    {
+      "id": "olala",
+      "lane": "linear",
+      "label": "Olala v1.0 Mini",
+      "date": "2026-11-19",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "model",
+      "actors": [
+        "OVHcloud (OVHai LLM)"
+      ],
+      "summary": "29 Mamba-3 layers plus 7 differential attention layers, each with LatentMoE; 6.8B total, ~1B active.",
+      "metrics": [],
+      "sources": [
+        "raschka-llm-gallery",
+        "raschka-olala"
+      ],
+      "corrections": [
+        {
+          "on": "2026-12-15",
+          "field": "actors",
+          "was": [
+            "France"
+          ],
+          "now": [
+            "OVHcloud (OVHai LLM)"
+          ],
+          "source": "raschka-olala",
+          "note": "Was listed as a country"
+        },
+        {
+          "on": "2026-12-15",
+          "field": "summary",
+          "was": "29 Mamba-3 layers with gated attention and LatentMoE; 6.8B total, 1B active.",
+          "now": "29 Mamba-3 layers plus 7 differential attention layers, each with LatentMoE; 6.8B total, ~1B active.",
+          "source": "raschka-olala",
+          "note": "Attention type was given as gated attention"
+        }
+      ],
+      "verified_on": "2026-12-15"
+    },
+    {
+      "id": "speculative",
+      "lane": "spec",
+      "label": "Speculative decoding",
+      "date": "2022-11",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "Google"
+      ],
+      "summary": "Small model drafts, large model verifies.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2211.17192"
+      ]
+    },
+    {
+      "id": "eagle",
+      "lane": "spec",
+      "label": "EAGLE",
+      "date": "2024-01",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [],
+      "summary": "Feature-level draft heads.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2401.15077"
+      ]
+    },
+    {
+      "id": "eagle-3",
+      "lane": "spec",
+      "label": "EAGLE-3",
+      "date": "2025-03",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [],
+      "summary": "Faster, more accurate drafting.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2503.01840"
+      ]
+    },
+    {
+      "id": "dflash",
+      "lane": "spec",
+      "label": "DFlash",
+      "date": "2026-02",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [],
+      "summary": "Block-diffusion drafter: whole draft block in one pass.",
+      "metrics": [
+        {
+          "name": "lossless speedup",
+          "value": ">6x",
+          "unit": null,
+          "basis": "authors' claim"
+        },
+        {
+          "name": "speedup vs EAGLE-3",
+          "value": "up to 2.5x",
+          "unit": null,
+          "basis": "authors' claim"
+        }
+      ],
+      "sources": [
+        "rits-dflash"
+      ],
+      "predictions": [
+        "p-diffusion-sram"
+      ]
+    },
+    {
+      "id": "dspark",
+      "lane": "spec",
+      "label": "DSpark",
+      "date": "2026-07-06",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "DeepSeek"
+      ],
+      "summary": "Semi-autoregressive parallel drafter extending DFlash; in DeepSeek-V4 production serving.",
+      "metrics": [
+        {
+          "name": "per-user speed vs MTP-1 baseline",
+          "value": "+60–85%",
+          "unit": null,
+          "basis": "vendor claim"
+        }
+      ],
+      "sources": [
+        "raschka-llm-gallery",
+        "arxiv-2607.05147",
+        "vllm-dspark"
+      ],
+      "verified_on": "2026-12-15",
+      "predictions": [
+        "p-diffusion-sram"
+      ]
+    },
+    {
+      "id": "llada",
+      "lane": "diffusion",
+      "label": "LLaDA",
+      "date": "2025-02",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [],
+      "summary": "Masked-diffusion LLM at 8B scale.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2502.09992"
+      ]
+    },
+    {
+      "id": "mercury-2",
+      "lane": "diffusion",
+      "label": "Mercury 2",
+      "date": "2026-02-24",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "product",
+      "actors": [
+        "Inception"
+      ],
+      "summary": "First reasoning diffusion LLM, about 1,000 tokens/s.",
+      "metrics": [
+        {
+          "name": "throughput",
+          "value": 1000,
+          "unit": "tokens/s",
+          "basis": "vendor claim"
+        }
+      ],
+      "sources": [
+        "rits-mercury2"
+      ]
+    },
+    {
+      "id": "cdlm",
+      "lane": "diffusion",
+      "label": "CDLM",
+      "date": "2026-02-19",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "Together AI"
+      ],
+      "summary": "Consistency training plus block KV caching for diffusion LMs.",
+      "metrics": [
+        {
+          "name": "latency speedup",
+          "value": "up to 14.5x",
+          "unit": null,
+          "basis": "authors' claim"
+        }
+      ],
+      "sources": [
+        "together-cdlm"
+      ]
+    },
+    {
+      "id": "diffusiongemma",
+      "lane": "diffusion",
+      "label": "DiffusionGemma",
+      "date": "2026-06-10",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "model",
+      "actors": [
+        "Google"
+      ],
+      "summary": "Open 26B MoE text-diffusion model, Apache 2.0.",
+      "metrics": [
+        {
+          "name": "inference speedup",
+          "value": "up to 4x",
+          "unit": null,
+          "basis": "vendor claim"
+        }
+      ],
+      "sources": [
+        "google-diffusiongemma"
+      ]
+    },
+    {
+      "id": "int8-gptq",
+      "lane": "lowbit",
+      "label": "LLM.int8 / GPTQ",
+      "date": "2022-08",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [],
+      "summary": "8-bit and 4-bit post-training weight quantization.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2208.07339",
+        "arxiv-2210.17323"
+      ]
+    },
+    {
+      "id": "fp8-dsv3",
+      "lane": "lowbit",
+      "label": "FP8 training (DeepSeek-V3)",
+      "date": "2024-12",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "model",
+      "actors": [
+        "DeepSeek"
+      ],
+      "summary": "Trained and served in FP8 at frontier scale.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2412.19437"
+      ]
+    },
+    {
+      "id": "fp4-hw",
+      "lane": "lowbit",
+      "label": "MXFP4 / NVFP4 in hardware",
+      "date": "2025",
+      "date_precision": "year",
+      "date_status": "estimated",
+      "kind": "product",
+      "actors": [],
+      "summary": "4-bit float formats (OCP MXFP4, NVIDIA NVFP4) run natively on Blackwell tensor cores; AMD MI350/355 run MXFP4.",
+      "metrics": [],
+      "sources": [
+        "nvidia-nvfp4",
+        "amd-mxfp4"
+      ],
+      "verified_on": "2026-12-15"
+    },
+    {
+      "id": "bitnet",
+      "lane": "ternary",
+      "label": "BitNet b1.58",
+      "date": "2024-02",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "Microsoft"
+      ],
+      "summary": "Ternary weights trained from scratch.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2402.17764"
+      ]
+    },
+    {
+      "id": "bitnet-2b4t",
+      "lane": "ternary",
+      "label": "BitNet b1.58 2B4T",
+      "date": "2025-04",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "model",
+      "actors": [
+        "Microsoft"
+      ],
+      "summary": "First open, natively ternary LLM at 2B scale.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2504.12285"
+      ]
+    },
+    {
+      "id": "bitcpm",
+      "lane": "ternary",
+      "label": "BitCPM-CANN",
+      "date": "2026-05",
+      "date_precision": "month",
+      "date_status": "estimated",
+      "kind": "model",
+      "actors": [
+        "ModelBest"
+      ],
+      "summary": "Ternary LLMs (0.5B–8B) trained end to end on Ascend 910B.",
+      "metrics": [
+        {
+          "name": "memory vs BF16",
+          "value": "6x less",
+          "unit": null,
+          "basis": "vendor claim"
+        }
+      ],
+      "sources": [
+        "dev-bitcpm",
+        "hf-bitcpm"
+      ],
+      "corrections": [
+        {
+          "on": "2026-12-15",
+          "field": "date",
+          "was": "2026",
+          "now": "2026-05",
+          "source": "hf-bitcpm",
+          "note": "Released around mid-to-late May 2026"
+        },
+        {
+          "on": "2026-12-15",
+          "field": "date_precision",
+          "was": "unknown",
+          "now": "month",
+          "source": "hf-bitcpm"
+        }
+      ],
+      "verified_on": "2026-12-15",
+      "predictions": [
+        "p-ternary-lpddr"
+      ]
+    },
+    {
+      "id": "bitcos",
+      "lane": "ternary",
+      "label": "BITCOS",
+      "date": "2026-09-14",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "Intel"
+      ],
+      "summary": "Stores ternary weights below 1.58 bits by exploiting zeros.",
+      "metrics": [
+        {
+          "name": "decode speedup on GPUs",
+          "value": "up to 27%",
+          "unit": null,
+          "basis": "authors' claim"
+        }
+      ],
+      "sources": [
+        "alphaxiv-2609.16338",
+        "newstack-bitcos"
+      ],
+      "verified_on": null,
+      "predictions": [
+        "p-ternary-lpddr"
+      ]
+    },
+    {
+      "id": "vit-clip",
+      "lane": "vision",
+      "label": "ViT / CLIP",
+      "date": "2020-10",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "Google",
+        "OpenAI"
+      ],
+      "summary": "Images as tokens; image-text pretraining.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2010.11929",
+        "arxiv-2103.00020"
+      ]
+    },
+    {
+      "id": "vist",
+      "lane": "vision",
+      "label": "Vist",
+      "date": "2025-02",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [],
+      "summary": "Renders distant context as images for a light vision encoder.",
+      "metrics": [
+        {
+          "name": "tokens for same accuracy",
+          "value": "2.3x fewer",
+          "unit": null,
+          "basis": "authors' claim"
+        }
+      ],
+      "sources": [
+        "arxiv-2502.00791"
+      ]
+    },
+    {
+      "id": "deepseek-ocr",
+      "lane": "vision",
+      "label": "DeepSeek-OCR",
+      "date": "2025-10",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "model",
+      "actors": [
+        "DeepSeek"
+      ],
+      "summary": "Decodes text from ~10x fewer vision tokens.",
+      "metrics": [
+        {
+          "name": "compression at ~97% OCR accuracy",
+          "value": "~10x",
+          "unit": null,
+          "basis": "authors' claim"
+        }
+      ],
+      "sources": [
+        "arxiv-2510.18234"
+      ],
+      "predictions": [
+        "p-pixel-memory"
+      ]
+    },
+    {
+      "id": "optical-critique",
+      "lane": "vision",
+      "label": "Critique: 'just bad autoencoding'",
+      "date": "2025-12",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "critique",
+      "actors": [],
+      "summary": "Argues reconstruction results don't show language-modeling gains.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2512.03643"
+      ],
+      "predictions": [
+        "p-pixel-memory"
+      ]
+    },
+    {
+      "id": "vtc-r1",
+      "lane": "vision",
+      "label": "VTC-R1",
+      "date": "2026-01",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [],
+      "summary": "Renders intermediate reasoning into compact images.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2601.22069"
+      ],
+      "predictions": [
+        "p-pixel-memory"
+      ]
+    },
+    {
+      "id": "unlimited-svg",
+      "lane": "vision",
+      "label": "Unlimited-SVG",
+      "date": "2026-12-01",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "model",
+      "actors": [
+        "Baidu"
+      ],
+      "summary": "Open MIT model redrawing images as editable SVG; DeepSeek-OCR-based encoder.",
+      "metrics": [],
+      "sources": [
+        "gh-unlimited-svg"
+      ],
+      "verified_on": null,
+      "predictions": [
+        "p-raster-vector"
+      ]
+    },
+    {
+      "id": "nano-banana-3",
+      "lane": "vision",
+      "label": "Nano Banana 3",
+      "date": "2026-12-08",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "product",
+      "actors": [
+        "Google"
+      ],
+      "summary": "Image model that splits images into layers and outputs layered SVG with live text.",
+      "metrics": [],
+      "sources": [
+        "google-nb3",
+        "gcloud-nb3"
+      ],
+      "verified_on": null,
+      "predictions": [
+        "p-raster-vector"
+      ]
+    },
+    {
+      "id": "groq-cerebras",
+      "lane": "sram",
+      "label": "Groq LPU / Cerebras WSE-3",
+      "date": "2024-03",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "product",
+      "actors": [
+        "Groq",
+        "Cerebras"
+      ],
+      "summary": "Model weights in on-chip SRAM; WSE-3 holds 44 GB.",
+      "metrics": [],
+      "sources": [
+        "hpcwire-sram"
+      ],
+      "supply_chain": {
+        "avoids_hbm": true,
+        "memory": "SRAM"
+      }
+    },
+    {
+      "id": "groq-3",
+      "lane": "sram",
+      "label": "Nvidia Groq 3 LPU",
+      "date": "2026-03",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "product",
+      "actors": [
+        "NVIDIA"
+      ],
+      "summary": "SRAM-dominant, HBM-free inference chip; LPX racks split inference.",
+      "metrics": [],
+      "sources": [
+        "ieee-groq3",
+        "techinsights-groq3"
+      ],
+      "supply_chain": {
+        "avoids_hbm": true,
+        "memory": "SRAM"
+      },
+      "predictions": [
+        "p-diffusion-sram",
+        "p-split-supply"
+      ]
+    },
+    {
+      "id": "trainium3sr",
+      "lane": "sram",
+      "label": "Amazon Trainium3SR",
+      "date": "2026-12-01",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "product",
+      "actors": [
+        "Amazon"
+      ],
+      "summary": "Pairs Trainium3 (HBM, prefill) with a new SRAM decode chip; 512 GB SRAM and 41 PB/s aggregate claimed.",
+      "metrics": [
+        {
+          "name": "Ergo output speed",
+          "value": 2200,
+          "unit": "tokens/s",
+          "basis": "vendor claim"
+        }
+      ],
+      "sources": [
+        "wccftech-trn3sr",
+        "aboutamazon-trn3sr",
+        "mwl-trn3sr-cerebras"
+      ],
+      "supply_chain": {
+        "avoids_hbm": true,
+        "memory": "SRAM (decode chip); Trainium3 prefill still uses HBM"
+      },
+      "caveat": "SRAM takes roughly 5-6x the silicon area per bit of DRAM.",
+      "corrections": [
+        {
+          "on": "2026-12-15",
+          "field": "date",
+          "was": "2026",
+          "now": "2026-12-01",
+          "source": "aboutamazon-trn3sr",
+          "note": "Announced at re:Invent 2026, limited preview"
+        },
+        {
+          "on": "2026-12-15",
+          "field": "date_precision",
+          "was": "unknown",
+          "now": "day",
+          "source": "aboutamazon-trn3sr"
+        },
+        {
+          "on": "2026-12-15",
+          "field": "date_status",
+          "was": "estimated",
+          "now": "confirmed",
+          "source": "aboutamazon-trn3sr"
+        }
+      ],
+      "verified_on": "2026-12-15",
+      "predictions": [
+        "p-split-supply"
+      ]
+    },
+    {
+      "id": "dmatrix",
+      "lane": "lpddr",
+      "label": "d-Matrix Corsair",
+      "date": "2024-11",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "product",
+      "actors": [
+        "d-Matrix"
+      ],
+      "summary": "2 GB on-chip SRAM plus 256 GB commodity LPDDR5X.",
+      "metrics": [],
+      "sources": [
+        "substack-chipmap"
+      ],
+      "supply_chain": {
+        "avoids_hbm": true,
+        "memory": "SRAM + LPDDR5X"
+      }
+    },
+    {
+      "id": "positron",
+      "lane": "lpddr",
+      "label": "Positron Asimov",
+      "date": "2026-02-04",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "product",
+      "actors": [
+        "Positron"
+      ],
+      "summary": "LPDDR5x expandable over CXL from 864 GB to 2.3 TB per chip.",
+      "metrics": [],
+      "sources": [
+        "register-positron"
+      ],
+      "supply_chain": {
+        "avoids_hbm": true,
+        "memory": "LPDDR5x"
+      }
+    },
+    {
+      "id": "qualcomm",
+      "lane": "lpddr",
+      "label": "Qualcomm AI200",
+      "date": "2025-10-27",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "product",
+      "actors": [
+        "Qualcomm"
+      ],
+      "summary": "Inference card with 768 GB LPDDR; available 2026.",
+      "metrics": [],
+      "sources": [
+        "abi-qualcomm",
+        "qualcomm-ai200-pr"
+      ],
+      "supply_chain": {
+        "avoids_hbm": true,
+        "memory": "LPDDR"
+      },
+      "corrections": [
+        {
+          "on": "2026-12-15",
+          "field": "date",
+          "was": "2026-07",
+          "now": "2025-10-27",
+          "source": "qualcomm-ai200-pr",
+          "note": "Was dated by a July 2026 analyst note; the products were announced Oct 2025"
+        },
+        {
+          "on": "2026-12-15",
+          "field": "label",
+          "was": "Qualcomm LPDDR accelerator",
+          "now": "Qualcomm AI200",
+          "source": "qualcomm-ai200-pr"
+        },
+        {
+          "on": "2026-12-15",
+          "field": "summary",
+          "was": "Near-memory compute under an LPDDR stack.",
+          "now": "Inference card with 768 GB LPDDR; available 2026.",
+          "source": "qualcomm-ai200-pr",
+          "note": "Near-memory compute belongs to AI250 (2027)"
+        },
+        {
+          "on": "2026-12-15",
+          "field": "date_precision",
+          "was": "month",
+          "now": "day",
+          "source": "qualcomm-ai200-pr"
+        }
+      ],
+      "verified_on": "2026-12-15"
+    },
+    {
+      "id": "intel-crescent",
+      "lane": "lpddr",
+      "label": "Intel Crescent Island",
+      "date": "2026-08",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "product",
+      "actors": [
+        "Intel"
+      ],
+      "summary": "Xe3P inference card with 480 GB LPDDR5X, air-cooled.",
+      "metrics": [],
+      "sources": [
+        "hwbusters-intel",
+        "tpu-crescent-2025"
+      ],
+      "supply_chain": {
+        "avoids_hbm": true,
+        "memory": "LPDDR5X"
+      },
+      "verified_on": "2026-12-15",
+      "caveat": "Sampling in 2H 2026; broad availability expected 2027. First announced Oct 2025 with 160 GB.",
+      "predictions": [
+        "p-ternary-lpddr"
+      ]
+    },
+    {
+      "id": "taalas-hc1",
+      "lane": "hardwired",
+      "label": "Taalas HC1",
+      "date": "2026-02-20",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "product",
+      "actors": [
+        "Taalas"
+      ],
+      "summary": "Llama 3.1 8B etched into silicon.",
+      "metrics": [
+        {
+          "name": "throughput per user",
+          "value": 17000,
+          "unit": "tokens/s",
+          "basis": "vendor claim"
+        }
+      ],
+      "sources": [
+        "cnx-taalas",
+        "falk-taalas"
+      ],
+      "supply_chain": {
+        "avoids_hbm": true,
+        "memory": "mask ROM + SRAM"
+      }
+    },
+    {
+      "id": "amd-taalas",
+      "lane": "hardwired",
+      "label": "AMD acquires Taalas",
+      "date": "2026-08-06",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "event",
+      "actors": [
+        "AMD",
+        "Taalas"
+      ],
+      "summary": "Definitive agreement announced; a new model changes 2 of ~100 metal layers.",
+      "metrics": [],
+      "sources": [
+        "siliconangle-amd-taalas",
+        "falk-taalas",
+        "amd-taalas-pr"
+      ],
+      "verified_on": "2026-12-15"
+    },
+    {
+      "id": "taalas-hc2",
+      "lane": "hardwired",
+      "label": "Taalas HC2 (FP4)",
+      "date": "2026-Q4",
+      "date_precision": "quarter",
+      "date_status": "expected",
+      "kind": "expected",
+      "actors": [
+        "Taalas"
+      ],
+      "summary": "Second-generation hardwired chip with FP4 weights, up to ~20B parameters per chip.",
+      "metrics": [],
+      "sources": [
+        "aicentral-hardwired"
+      ],
+      "supply_chain": {
+        "avoids_hbm": true,
+        "memory": "mask ROM"
+      },
+      "corrections": [
+        {
+          "on": "2026-12-15",
+          "field": "date",
+          "was": "2027-01",
+          "now": "2026-Q4",
+          "source": "siliconangle-taalas-hc1",
+          "note": "Feb 2026 roadmap: HC2 in winter 2026. No shipment found as of 2026-12-15."
+        }
+      ],
+      "caveat": "Not shipped as of 2026-12-15 in sources checked; roadmap dates have slipped before.",
+      "predictions": [
+        "p-hardwired-hybrid"
+      ]
+    },
+    {
+      "id": "ascend-910b",
+      "lane": "domestic",
+      "label": "Ascend 910B",
+      "date": "2023-08",
+      "date_precision": "month",
+      "date_status": "estimated",
+      "kind": "product",
+      "actors": [
+        "Huawei"
+      ],
+      "summary": "Huawei's domestic NPU generation used for training and inference.",
+      "metrics": [],
+      "sources": [
+        "cset-910b",
+        "reuters-910b"
+      ],
+      "verified_on": "2026-12-15",
+      "caveat": "Huawei never formally announced the 910B; the date is when orders and drivers surfaced (Baidu order, Aug 2023)."
+    },
+    {
+      "id": "ascend-950pr-v4",
+      "lane": "domestic",
+      "label": "Ascend 950PR + DeepSeek-V4",
+      "date": "2026-04",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "model",
+      "actors": [
+        "Huawei",
+        "DeepSeek"
+      ],
+      "summary": "V4 validated on Ascend; 950PR uses in-house HBM for prefill.",
+      "metrics": [],
+      "sources": [
+        "dev-dsv4-ascend",
+        "trendforce-950pr"
+      ],
+      "supply_chain": {
+        "avoids_hbm": false,
+        "memory": "domestic HBM"
+      }
+    },
+    {
+      "id": "ascend-950dt",
+      "lane": "domestic",
+      "label": "160k Ascend 950DT order",
+      "date": "2026-09-06",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "event",
+      "actors": [
+        "DeepSeek",
+        "Huawei"
+      ],
+      "summary": "DeepSeek plans 160,000 950DT chips for inference.",
+      "metrics": [],
+      "sources": [
+        "tpu-950dt",
+        "bloomberg-950dt"
+      ],
+      "supply_chain": {
+        "avoids_hbm": false,
+        "memory": "domestic HBM, 4 TB/s"
+      },
+      "verified_on": "2026-12-15",
+      "caveat": "Reported plan, not delivered; 950DT was slated to ship Q4 2026 and delivery may take over a year."
+    },
+    {
+      "id": "deepinfer",
+      "lane": "domestic",
+      "label": "DeepInfer open-sourced",
+      "date": "2026-10-20",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "product",
+      "actors": [
+        "DeepSeek"
+      ],
+      "summary": "DeepSeek's production inference engine (V4.1 Flash, DSpark), open-sourced for Blackwell and Ascend 950.",
+      "metrics": [],
+      "sources": [
+        "gt-deepinfer",
+        "newstack-deepinfer",
+        "technode-deepinfer"
+      ],
+      "caveat": "Epoch estimates Huawei will produce under 4% of Nvidia's AI compute in 2026, limited by HBM.",
+      "caveat_sources": [
+        "epoch-huawei"
+      ],
+      "corrections": [
+        {
+          "on": "2026-12-15",
+          "field": "date",
+          "was": "2026-12-02",
+          "now": "2026-10-20",
+          "source": "newstack-deepinfer",
+          "note": "Open-sourced Oct 20 for Blackwell and Ascend 950; Ascend production code followed Dec 2"
+        }
+      ],
+      "verified_on": "2026-12-15",
+      "predictions": [
+        "p-split-supply"
+      ]
+    },
+    {
+      "id": "ms-aoc",
+      "lane": "photonic",
+      "label": "Microsoft analog optical computer",
+      "date": "2025-09",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "Microsoft"
+      ],
+      "summary": "Analog electronics plus 3D optics for inference and optimization.",
+      "metrics": [],
+      "sources": [
+        "ms-aoc"
+      ]
+    },
+    {
+      "id": "skylight",
+      "lane": "photonic",
+      "label": "SKYLIGHT",
+      "date": "2026-02",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [],
+      "summary": "3D photonic in-memory tensor core.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2602.19031"
+      ]
+    },
+    {
+      "id": "homodyne",
+      "lane": "photonic",
+      "label": "Homodyne photonic processor",
+      "date": "2026-04",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [],
+      "summary": "Photonic tensor processor exceeding 1,000 TOPS.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2604.18496"
+      ]
+    },
+    {
+      "id": "ap-hardwired-hybrid",
+      "lane": "convergence",
+      "label": "Hardwired hybrid model",
+      "date": "2027",
+      "date_precision": "window",
+      "date_status": "speculative",
+      "kind": "adjacent_possible",
+      "actors": [],
+      "summary": "Weights in ROM cost no memory traffic; a 4x smaller KV cache lets long context fit on-chip. No HBM.",
+      "metrics": [],
+      "sources": [],
+      "combines": [
+        "taalas-hc2",
+        "msa2"
+      ],
+      "why_now": "Weights in ROM cost no memory traffic; a 4x smaller KV cache lets long context fit on-chip. No HBM.",
+      "catch": "The model is frozen per chip; each new model is a respin.",
+      "window": {
+        "from": "2027-01",
+        "to": "2028-12"
+      },
+      "board_date": "2027-06",
+      "predictions": [
+        "p-hardwired-hybrid"
+      ]
+    },
+    {
+      "id": "ap-ternary-lpddr",
+      "lane": "convergence",
+      "label": "Ternary models on LPDDR cards",
+      "date": "2027",
+      "date_precision": "window",
+      "date_status": "speculative",
+      "kind": "adjacent_possible",
+      "actors": [],
+      "summary": "About 2.5x fewer bytes per weight than FP4 (8–10x vs BF16) could offset LPDDR's lower bandwidth.",
+      "metrics": [],
+      "sources": [],
+      "combines": [
+        "bitcos",
+        "intel-crescent",
+        "bitcpm"
+      ],
+      "why_now": "About 2.5x fewer bytes per weight than FP4 (8–10x vs BF16) could offset LPDDR's lower bandwidth.",
+      "catch": "Few strong ternary models past a few billion parameters; gains only when memory-bound.",
+      "window": {
+        "from": "2027-01",
+        "to": "2028-12"
+      },
+      "board_date": "2027-09",
+      "caveat": "Against FP4, which LPDDR cards already support, ternary saves roughly 2.5x, not 8–10x.",
+      "predictions": [
+        "p-ternary-lpddr"
+      ]
+    },
+    {
+      "id": "ap-diffusion-sram",
+      "lane": "convergence",
+      "label": "Diffusion drafters on SRAM chips",
+      "date": "2027",
+      "date_precision": "window",
+      "date_status": "speculative",
+      "kind": "adjacent_possible",
+      "actors": [],
+      "summary": "Parallel draft blocks use idle compute on memory-light decode chips; verification stays lossless.",
+      "metrics": [],
+      "sources": [],
+      "combines": [
+        "dspark",
+        "groq-3",
+        "dflash"
+      ],
+      "why_now": "Parallel draft blocks use idle compute on memory-light decode chips; verification stays lossless.",
+      "catch": "Speedup depends on how many drafted tokens the target accepts.",
+      "window": {
+        "from": "2027-01",
+        "to": "2028-12"
+      },
+      "board_date": "2027-12",
+      "predictions": [
+        "p-diffusion-sram"
+      ]
+    },
+    {
+      "id": "ap-split-supply",
+      "lane": "convergence",
+      "label": "Prefill and decode on different supply chains",
+      "date": "2027",
+      "date_precision": "window",
+      "date_status": "speculative",
+      "kind": "adjacent_possible",
+      "actors": [],
+      "summary": "Prefill is compute-bound and tolerates cheaper memory; decode wants SRAM bandwidth.",
+      "metrics": [],
+      "sources": [],
+      "combines": [
+        "deepinfer",
+        "groq-3"
+      ],
+      "why_now": "Prefill is compute-bound and tolerates cheaper memory; decode wants SRAM bandwidth.",
+      "catch": "Moving the KV cache between chips.",
+      "window": {
+        "from": "2027-01",
+        "to": "2028-12"
+      },
+      "board_date": "2028-03",
+      "caveat": "Already partly true when written: Nvidia's Groq 3 LPX racks (Mar 2026) and Trainium3SR (Dec 2026) split prefill and decode across memory types, each within one vendor.",
+      "predictions": [
+        "p-split-supply"
+      ]
+    },
+    {
+      "id": "ap-pixel-memory",
+      "lane": "convergence",
+      "label": "Pixels as agent memory",
+      "date": "2027",
+      "date_precision": "window",
+      "date_status": "speculative",
+      "kind": "adjacent_possible",
+      "actors": [],
+      "summary": "Old context and logs rendered as images at ~10x fewer tokens.",
+      "metrics": [],
+      "sources": [],
+      "combines": [
+        "vtc-r1",
+        "deepseek-ocr"
+      ],
+      "why_now": "Old context and logs rendered as images at ~10x fewer tokens.",
+      "catch": "Contested: may be no better than learned text compression.",
+      "window": {
+        "from": "2027-01",
+        "to": "2028-12"
+      },
+      "board_date": "2028-06",
+      "predictions": [
+        "p-pixel-memory"
+      ]
+    },
+    {
+      "id": "ap-raster-vector",
+      "lane": "convergence",
+      "label": "Raster to layered vector",
+      "date": "2027",
+      "date_precision": "window",
+      "date_status": "speculative",
+      "kind": "adjacent_possible",
+      "actors": [],
+      "summary": "Editable, animatable SVG from photos and drawings.",
+      "metrics": [],
+      "sources": [],
+      "combines": [
+        "unlimited-svg",
+        "nano-banana-3"
+      ],
+      "why_now": "Editable, animatable SVG from photos and drawings.",
+      "catch": "Unlimited-SVG runs on Linux + NVIDIA only.",
+      "window": {
+        "from": "2027-01",
+        "to": "2028-12"
+      },
+      "board_date": "2028-09",
+      "caveat": "Nano Banana 3 already outputs layered SVG as a hosted product; the open question is an open, local model.",
+      "predictions": [
+        "p-raster-vector"
+      ]
+    },
+    {
+      "id": "slot-memory",
+      "lane": "entrants",
+      "label": "Open slot: new memory",
+      "date": null,
+      "date_precision": "window",
+      "date_status": "speculative",
+      "kind": "open_slot",
+      "actors": [],
+      "summary": "A memory or packaging technology not yet visible",
+      "metrics": [],
+      "sources": [],
+      "window": {
+        "from": "2027-01",
+        "to": "2028-12"
+      },
+      "board_date": "2027-06",
+      "accepts": {
+        "lanes": "any or new",
+        "edge_types": [
+          "builds_on",
+          "combines",
+          "enables",
+          "runs_on"
+        ]
+      },
+      "predictions": [
+        "p-slot-memory"
+      ]
+    },
+    {
+      "id": "slot-math",
+      "lane": "entrants",
+      "label": "Open slot: new model math",
+      "date": null,
+      "date_precision": "window",
+      "date_status": "speculative",
+      "kind": "open_slot",
+      "actors": [],
+      "summary": "A layer type or training method from an unexpected lab",
+      "metrics": [],
+      "sources": [],
+      "window": {
+        "from": "2027-01",
+        "to": "2028-12"
+      },
+      "board_date": "2028-01",
+      "accepts": {
+        "lanes": "any or new",
+        "edge_types": [
+          "builds_on",
+          "combines",
+          "enables",
+          "runs_on"
+        ]
+      },
+      "predictions": [
+        "p-slot-math"
+      ]
+    },
+    {
+      "id": "slot-entrant",
+      "lane": "entrants",
+      "label": "Open slot: new player",
+      "date": null,
+      "date_precision": "window",
+      "date_status": "speculative",
+      "kind": "open_slot",
+      "actors": [],
+      "summary": "A company, country or open project that is not on this map",
+      "metrics": [],
+      "sources": [],
+      "window": {
+        "from": "2027-01",
+        "to": "2028-12"
+      },
+      "board_date": "2028-08",
+      "accepts": {
+        "lanes": "any or new",
+        "edge_types": [
+          "builds_on",
+          "combines",
+          "enables",
+          "runs_on"
+        ]
+      },
+      "predictions": [
+        "p-slot-entrant"
+      ]
+    },
+    {
+      "id": "nvidia-groq-deal",
+      "lane": "sram",
+      "label": "Nvidia licenses Groq tech",
+      "date": "2025-12",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "event",
+      "actors": [
+        "NVIDIA",
+        "Groq"
+      ],
+      "summary": "About $20B deal to license Groq's inference technology and hire its leadership.",
+      "sources": [
+        "converge-groq"
+      ],
+      "metrics": [],
+      "verified_on": "2026-12-15"
+    },
+    {
+      "id": "amd-taalas-close",
+      "lane": "hardwired",
+      "label": "AMD closes Taalas deal",
+      "date": "2026-11-17",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "event",
+      "actors": [
+        "AMD",
+        "Taalas"
+      ],
+      "summary": "Acquisition completed; Taalas tech goes into AMD's accelerator roadmap.",
+      "sources": [
+        "tpu-amd-taalas-close"
+      ],
+      "metrics": [],
+      "verified_on": "2026-12-15"
+    },
+    {
+      "id": "qualcomm-ai250",
+      "lane": "lpddr",
+      "label": "Qualcomm AI250",
+      "date": "2027",
+      "date_precision": "year",
+      "date_status": "expected",
+      "kind": "expected",
+      "actors": [
+        "Qualcomm"
+      ],
+      "summary": "Near-memory compute with LPDDR; >10x effective bandwidth claimed.",
+      "sources": [
+        "qualcomm-ai200-pr"
+      ],
+      "supply_chain": {
+        "avoids_hbm": true,
+        "memory": "LPDDR, near-memory compute"
+      },
+      "metrics": [],
+      "verified_on": "2026-12-15"
+    }
+  ],
+  "edges": [
+    {
+      "id": "transformer--builds_on--llama",
+      "from": "transformer",
+      "to": "llama",
+      "type": "builds_on"
+    },
+    {
+      "id": "rmsnorm--builds_on--llama",
+      "from": "rmsnorm",
+      "to": "llama",
+      "type": "builds_on"
+    },
+    {
+      "id": "rope--builds_on--llama",
+      "from": "rope",
+      "to": "llama",
+      "type": "builds_on"
+    },
+    {
+      "id": "llama--builds_on--llama4",
+      "from": "llama",
+      "to": "llama4",
+      "type": "builds_on"
+    },
+    {
+      "id": "llama--builds_on--qwen3",
+      "from": "llama",
+      "to": "qwen3",
+      "type": "builds_on"
+    },
+    {
+      "id": "qwen3--builds_on--openeurollm",
+      "from": "qwen3",
+      "to": "openeurollm",
+      "type": "builds_on"
+    },
+    {
+      "id": "gshard--builds_on--mixtral",
+      "from": "gshard",
+      "to": "mixtral",
+      "type": "builds_on"
+    },
+    {
+      "id": "gshard--builds_on--deepseekmoe",
+      "from": "gshard",
+      "to": "deepseekmoe",
+      "type": "builds_on"
+    },
+    {
+      "id": "deepseekmoe--builds_on--kolibri",
+      "from": "deepseekmoe",
+      "to": "kolibri",
+      "type": "builds_on"
+    },
+    {
+      "id": "deepseekmoe--builds_on--latentmoe",
+      "from": "deepseekmoe",
+      "to": "latentmoe",
+      "type": "builds_on"
+    },
+    {
+      "id": "sparse-transformer--builds_on--longformer",
+      "from": "sparse-transformer",
+      "to": "longformer",
+      "type": "builds_on"
+    },
+    {
+      "id": "sparse-transformer--builds_on--nsa",
+      "from": "sparse-transformer",
+      "to": "nsa",
+      "type": "builds_on"
+    },
+    {
+      "id": "nsa--builds_on--dsa",
+      "from": "nsa",
+      "to": "dsa",
+      "type": "builds_on"
+    },
+    {
+      "id": "nsa--builds_on--msa",
+      "from": "nsa",
+      "to": "msa",
+      "type": "builds_on"
+    },
+    {
+      "id": "msa--builds_on--msa2",
+      "from": "msa",
+      "to": "msa2",
+      "type": "builds_on"
+    },
+    {
+      "id": "gqa--builds_on--mla",
+      "from": "gqa",
+      "to": "mla",
+      "type": "builds_on"
+    },
+    {
+      "id": "mla--builds_on--mistral-large-3",
+      "from": "mla",
+      "to": "mistral-large-3",
+      "type": "builds_on"
+    },
+    {
+      "id": "mistral-large-3--builds_on--mistral-large-4",
+      "from": "mistral-large-3",
+      "to": "mistral-large-4",
+      "type": "builds_on"
+    },
+    {
+      "id": "deltanet--builds_on--gated-deltanet",
+      "from": "deltanet",
+      "to": "gated-deltanet",
+      "type": "builds_on"
+    },
+    {
+      "id": "mamba--builds_on--gated-deltanet",
+      "from": "mamba",
+      "to": "gated-deltanet",
+      "type": "builds_on"
+    },
+    {
+      "id": "gated-deltanet--builds_on--qwen3-next",
+      "from": "gated-deltanet",
+      "to": "qwen3-next",
+      "type": "builds_on"
+    },
+    {
+      "id": "mamba--builds_on--mamba-3",
+      "from": "mamba",
+      "to": "mamba-3",
+      "type": "builds_on"
+    },
+    {
+      "id": "mamba-3--builds_on--olala",
+      "from": "mamba-3",
+      "to": "olala",
+      "type": "builds_on"
+    },
+    {
+      "id": "speculative--builds_on--eagle",
+      "from": "speculative",
+      "to": "eagle",
+      "type": "builds_on"
+    },
+    {
+      "id": "eagle--builds_on--eagle-3",
+      "from": "eagle",
+      "to": "eagle-3",
+      "type": "builds_on"
+    },
+    {
+      "id": "eagle-3--builds_on--dflash",
+      "from": "eagle-3",
+      "to": "dflash",
+      "type": "builds_on"
+    },
+    {
+      "id": "speculative--builds_on--dspark",
+      "from": "speculative",
+      "to": "dspark",
+      "type": "builds_on"
+    },
+    {
+      "id": "llada--builds_on--mercury-2",
+      "from": "llada",
+      "to": "mercury-2",
+      "type": "builds_on"
+    },
+    {
+      "id": "llada--builds_on--cdlm",
+      "from": "llada",
+      "to": "cdlm",
+      "type": "builds_on"
+    },
+    {
+      "id": "int8-gptq--builds_on--fp8-dsv3",
+      "from": "int8-gptq",
+      "to": "fp8-dsv3",
+      "type": "builds_on"
+    },
+    {
+      "id": "fp8-dsv3--builds_on--fp4-hw",
+      "from": "fp8-dsv3",
+      "to": "fp4-hw",
+      "type": "builds_on"
+    },
+    {
+      "id": "bitnet--builds_on--bitnet-2b4t",
+      "from": "bitnet",
+      "to": "bitnet-2b4t",
+      "type": "builds_on"
+    },
+    {
+      "id": "bitnet-2b4t--builds_on--bitcpm",
+      "from": "bitnet-2b4t",
+      "to": "bitcpm",
+      "type": "builds_on"
+    },
+    {
+      "id": "bitnet-2b4t--builds_on--bitcos",
+      "from": "bitnet-2b4t",
+      "to": "bitcos",
+      "type": "builds_on"
+    },
+    {
+      "id": "vit-clip--builds_on--vist",
+      "from": "vit-clip",
+      "to": "vist",
+      "type": "builds_on"
+    },
+    {
+      "id": "vit-clip--builds_on--deepseek-ocr",
+      "from": "vit-clip",
+      "to": "deepseek-ocr",
+      "type": "builds_on"
+    },
+    {
+      "id": "deepseek-ocr--builds_on--vtc-r1",
+      "from": "deepseek-ocr",
+      "to": "vtc-r1",
+      "type": "builds_on"
+    },
+    {
+      "id": "deepseek-ocr--builds_on--unlimited-svg",
+      "from": "deepseek-ocr",
+      "to": "unlimited-svg",
+      "type": "builds_on"
+    },
+    {
+      "id": "groq-cerebras--builds_on--groq-3",
+      "from": "groq-cerebras",
+      "to": "groq-3",
+      "type": "builds_on"
+    },
+    {
+      "id": "taalas-hc1--builds_on--taalas-hc2",
+      "from": "taalas-hc1",
+      "to": "taalas-hc2",
+      "type": "builds_on"
+    },
+    {
+      "id": "ascend-910b--builds_on--ascend-950pr-v4",
+      "from": "ascend-910b",
+      "to": "ascend-950pr-v4",
+      "type": "builds_on"
+    },
+    {
+      "id": "ascend-950pr-v4--builds_on--ascend-950dt",
+      "from": "ascend-950pr-v4",
+      "to": "ascend-950dt",
+      "type": "builds_on"
+    },
+    {
+      "id": "ascend-950dt--builds_on--deepinfer",
+      "from": "ascend-950dt",
+      "to": "deepinfer",
+      "type": "builds_on"
+    },
+    {
+      "id": "deepseek-ocr--critiques--optical-critique",
+      "from": "deepseek-ocr",
+      "to": "optical-critique",
+      "type": "critiques"
+    },
+    {
+      "id": "amd-taalas--acquires--taalas-hc1",
+      "from": "amd-taalas",
+      "to": "taalas-hc1",
+      "type": "acquires"
+    },
+    {
+      "id": "dsa--combines--mistral-large-4",
+      "from": "dsa",
+      "to": "mistral-large-4",
+      "type": "combines"
+    },
+    {
+      "id": "latentmoe--combines--olala",
+      "from": "latentmoe",
+      "to": "olala",
+      "type": "combines"
+    },
+    {
+      "id": "llada--enables--dflash",
+      "from": "llada",
+      "to": "dflash",
+      "type": "enables",
+      "note": "block diffusion as a drafter"
+    },
+    {
+      "id": "fp4-hw--enables--taalas-hc2",
+      "from": "fp4-hw",
+      "to": "taalas-hc2",
+      "type": "enables"
+    },
+    {
+      "id": "ascend-910b--runs_on--bitcpm",
+      "from": "ascend-910b",
+      "to": "bitcpm",
+      "type": "runs_on"
+    },
+    {
+      "id": "taalas-hc2--would_combine--ap-hardwired-hybrid",
+      "from": "taalas-hc2",
+      "to": "ap-hardwired-hybrid",
+      "type": "would_combine"
+    },
+    {
+      "id": "msa2--would_combine--ap-hardwired-hybrid",
+      "from": "msa2",
+      "to": "ap-hardwired-hybrid",
+      "type": "would_combine"
+    },
+    {
+      "id": "bitcos--would_combine--ap-ternary-lpddr",
+      "from": "bitcos",
+      "to": "ap-ternary-lpddr",
+      "type": "would_combine"
+    },
+    {
+      "id": "intel-crescent--would_combine--ap-ternary-lpddr",
+      "from": "intel-crescent",
+      "to": "ap-ternary-lpddr",
+      "type": "would_combine"
+    },
+    {
+      "id": "dspark--would_combine--ap-diffusion-sram",
+      "from": "dspark",
+      "to": "ap-diffusion-sram",
+      "type": "would_combine"
+    },
+    {
+      "id": "groq-3--would_combine--ap-diffusion-sram",
+      "from": "groq-3",
+      "to": "ap-diffusion-sram",
+      "type": "would_combine"
+    },
+    {
+      "id": "deepinfer--would_combine--ap-split-supply",
+      "from": "deepinfer",
+      "to": "ap-split-supply",
+      "type": "would_combine"
+    },
+    {
+      "id": "groq-3--would_combine--ap-split-supply",
+      "from": "groq-3",
+      "to": "ap-split-supply",
+      "type": "would_combine"
+    },
+    {
+      "id": "vtc-r1--would_combine--ap-pixel-memory",
+      "from": "vtc-r1",
+      "to": "ap-pixel-memory",
+      "type": "would_combine"
+    },
+    {
+      "id": "deepseek-ocr--would_combine--ap-pixel-memory",
+      "from": "deepseek-ocr",
+      "to": "ap-pixel-memory",
+      "type": "would_combine"
+    },
+    {
+      "id": "unlimited-svg--would_combine--ap-raster-vector",
+      "from": "unlimited-svg",
+      "to": "ap-raster-vector",
+      "type": "would_combine"
+    },
+    {
+      "id": "nano-banana-3--would_combine--ap-raster-vector",
+      "from": "nano-banana-3",
+      "to": "ap-raster-vector",
+      "type": "would_combine"
+    },
+    {
+      "id": "dflash--builds_on--dspark",
+      "from": "dflash",
+      "to": "dspark",
+      "type": "builds_on",
+      "note": "DSpark extends DFlash block drafting",
+      "sources": [
+        "vllm-dspark"
+      ]
+    },
+    {
+      "id": "dspark--combines--deepinfer",
+      "from": "dspark",
+      "to": "deepinfer",
+      "type": "combines",
+      "note": "DeepInfer ships DSpark speculative decoding"
+    },
+    {
+      "id": "mla--combines--deepinfer",
+      "from": "mla",
+      "to": "deepinfer",
+      "type": "combines",
+      "note": "FlashMLA kernels included"
+    },
+    {
+      "id": "nvidia-groq-deal--enables--groq-3",
+      "from": "nvidia-groq-deal",
+      "to": "groq-3",
+      "type": "enables"
+    },
+    {
+      "id": "amd-taalas--builds_on--amd-taalas-close",
+      "from": "amd-taalas",
+      "to": "amd-taalas-close",
+      "type": "builds_on"
+    },
+    {
+      "id": "qualcomm--builds_on--qualcomm-ai250",
+      "from": "qualcomm",
+      "to": "qualcomm-ai250",
+      "type": "builds_on"
+    },
+    {
+      "id": "groq-cerebras--builds_on--trainium3sr",
+      "from": "groq-cerebras",
+      "to": "trainium3sr",
+      "type": "builds_on",
+      "note": "SRAM-first decode"
+    },
+    {
+      "id": "dflash--would_combine--ap-diffusion-sram",
+      "from": "dflash",
+      "to": "ap-diffusion-sram",
+      "type": "would_combine",
+      "note": "The block-diffusion drafter itself"
+    },
+    {
+      "id": "trainium3sr--realizes--ap-split-supply",
+      "from": "trainium3sr",
+      "to": "ap-split-supply",
+      "type": "realizes",
+      "note": "Partial, and before the node was written: HBM prefill + SRAM decode, but one vendor",
+      "sources": [
+        "aboutamazon-trn3sr"
+      ]
+    },
+    {
+      "id": "bitcpm--would_combine--ap-ternary-lpddr",
+      "from": "bitcpm",
+      "to": "ap-ternary-lpddr",
+      "type": "would_combine",
+      "note": "Ternary models from the domestic stack"
+    }
+  ],
+  "story": [
+    {
+      "id": "beat-1",
+      "title": "One block",
+      "window": {
+        "from": "2017-01",
+        "to": "2019-12"
+      },
+      "focus_nodes": [
+        "transformer",
+        "rmsnorm",
+        "sparse-transformer"
+      ],
+      "narration": "Every lane starts from the Transformer. Within two years, the first efficiency ideas appear: cheaper normalization and sparse attention.",
+      "duration_s": 12
+    },
+    {
+      "id": "beat-2",
+      "title": "Foundations",
+      "window": {
+        "from": "2020-01",
+        "to": "2023-12"
+      },
+      "focus_nodes": [
+        "gshard",
+        "longformer",
+        "rope",
+        "vit-clip",
+        "deltanet",
+        "int8-gptq",
+        "speculative",
+        "gqa",
+        "llama",
+        "mamba",
+        "mixtral"
+      ],
+      "narration": "The toolkits that matter later are seeded here: experts, windows, shared KV heads, quantization, speculative decoding and state-space layers.",
+      "duration_s": 12
+    },
+    {
+      "id": "beat-3",
+      "title": "Memory becomes the bill",
+      "window": {
+        "from": "2024-01",
+        "to": "2024-12"
+      },
+      "focus_nodes": [
+        "mla",
+        "deepseekmoe",
+        "eagle",
+        "bitnet",
+        "fp8-dsv3",
+        "groq-cerebras",
+        "dmatrix",
+        "gated-deltanet"
+      ],
+      "narration": "Inference cost is now set by memory traffic. Labs compress the KV cache and the weights; chipmakers move memory onto the die or to commodity DRAM.",
+      "duration_s": 12
+    },
+    {
+      "id": "beat-4",
+      "title": "The efficiency wave",
+      "window": {
+        "from": "2025-01",
+        "to": "2025-12"
+      },
+      "focus_nodes": [
+        "nsa",
+        "dsa",
+        "qwen3-next",
+        "llada",
+        "deepseek-ocr",
+        "bitnet-2b4t",
+        "mistral-large-3",
+        "latentmoe",
+        "nvidia-groq-deal"
+      ],
+      "focus_edges": [
+        "deepseek-ocr--critiques--optical-critique"
+      ],
+      "narration": "Sparse attention, hybrid linear layers, diffusion text and optical compression all arrive within one year. Not all of it holds up: optical compression draws an early critique.",
+      "duration_s": 12
+    },
+    {
+      "id": "beat-5",
+      "title": "Escape from HBM",
+      "window": {
+        "from": "2026-01",
+        "to": "2026-06"
+      },
+      "focus_nodes": [
+        "taalas-hc1",
+        "groq-3",
+        "positron",
+        "ascend-950pr-v4",
+        "dflash",
+        "mercury-2",
+        "msa",
+        "mamba-3"
+      ],
+      "focus_edges": [
+        "llada--enables--dflash"
+      ],
+      "narration": "Hardware starts routing around the tightest supply chain: SRAM, LPDDR, weights etched in silicon, and a domestic Chinese stack.",
+      "duration_s": 12
+    },
+    {
+      "id": "beat-6",
+      "title": "Convergence",
+      "window": {
+        "from": "2026-07",
+        "to": "2026-12"
+      },
+      "focus_nodes": [
+        "msa2",
+        "mistral-large-4",
+        "olala",
+        "kolibri",
+        "amd-taalas",
+        "bitcos",
+        "deepinfer",
+        "unlimited-svg",
+        "nano-banana-3",
+        "amd-taalas-close",
+        "trainium3sr",
+        "dspark"
+      ],
+      "focus_edges": [
+        "dsa--combines--mistral-large-4",
+        "latentmoe--combines--olala",
+        "dflash--builds_on--dspark"
+      ],
+      "narration": "Models now combine several lineages at once, and a major chipmaker buys the hardwired-model approach.",
+      "duration_s": 12
+    },
+    {
+      "id": "beat-7",
+      "title": "The frontier",
+      "window": {
+        "from": "2027-01",
+        "to": "2028-12"
+      },
+      "focus_nodes": [
+        "ap-hardwired-hybrid",
+        "ap-ternary-lpddr",
+        "ap-diffusion-sram",
+        "ap-split-supply",
+        "ap-pixel-memory",
+        "ap-raster-vector",
+        "taalas-hc2",
+        "slot-memory",
+        "slot-math",
+        "slot-entrant"
+      ],
+      "narration": "Each convergence on the right is buildable from pieces that already exist. The open slots are for what nobody on this map has done yet.",
+      "focus_edges": [
+        "trainium3sr--realizes--ap-split-supply"
+      ],
+      "duration_s": 12
+    }
+  ],
+  "predictions": [
+    {
+      "made_on": "2026-12-15",
+      "author": "Paul",
+      "drafted_by": "Claude",
+      "status": "open",
+      "resolved_on": null,
+      "resolution_note": null,
+      "evidence": [],
+      "supersedes": null,
+      "likelihood": null,
+      "id": "p-hardwired-hybrid",
+      "nodes": [
+        "ap-hardwired-hybrid",
+        "taalas-hc2",
+        "msa2"
+      ],
+      "check_by": "2028-12-31",
+      "claim": "A chip with model weights fixed in silicon will ship running a model whose attention is sparse or whose KV cache is compressed at least 4x, with no HBM.",
+      "criteria": [
+        {
+          "id": "c1",
+          "text": "A weights-in-silicon chip (mask ROM or metal-layer weights) is generally available or in paid preview.",
+          "met": null
+        },
+        {
+          "id": "c2",
+          "text": "The hardwired model uses sparse attention (top-k or block selection) or a KV cache at least 4x smaller per token than a GQA baseline of the same size.",
+          "met": null
+        },
+        {
+          "id": "c3",
+          "text": "The package has no HBM.",
+          "met": null
+        },
+        {
+          "id": "c4",
+          "text": "The vendor documents a context of at least 128K tokens served from on-chip or on-package memory.",
+          "met": null
+        }
+      ]
+    },
+    {
+      "made_on": "2026-12-15",
+      "author": "Paul",
+      "drafted_by": "Claude",
+      "status": "open",
+      "resolved_on": null,
+      "resolution_note": null,
+      "evidence": [],
+      "supersedes": null,
+      "likelihood": null,
+      "id": "p-ternary-lpddr",
+      "nodes": [
+        "ap-ternary-lpddr",
+        "bitcos",
+        "intel-crescent",
+        "bitcpm"
+      ],
+      "check_by": "2028-12-31",
+      "claim": "A natively ternary model of at least 30B parameters will run on an HBM-free LPDDR accelerator, decoding at least 1.5x faster than an FP4 model of similar quality on the same card.",
+      "criteria": [
+        {
+          "id": "c1",
+          "text": "A model with at least 30B parameters trained natively with ternary weights is publicly released.",
+          "met": null
+        },
+        {
+          "id": "c2",
+          "text": "It is served on an HBM-free LPDDR or GDDR accelerator (e.g. Crescent Island, Qualcomm AI200/AI250, Positron, d-Matrix).",
+          "met": null
+        },
+        {
+          "id": "c3",
+          "text": "A published benchmark on the same card shows at least 1.5x decode tokens/s versus an FP4 model of comparable benchmark quality.",
+          "met": null
+        }
+      ]
+    },
+    {
+      "made_on": "2026-12-15",
+      "author": "Paul",
+      "drafted_by": "Claude",
+      "status": "open",
+      "resolved_on": null,
+      "resolution_note": null,
+      "evidence": [],
+      "supersedes": null,
+      "likelihood": null,
+      "id": "p-diffusion-sram",
+      "nodes": [
+        "ap-diffusion-sram",
+        "dflash",
+        "dspark",
+        "groq-3"
+      ],
+      "check_by": "2027-12-31",
+      "claim": "A parallel drafter (block-diffusion or semi-autoregressive) will be offered in production on an SRAM-first decode chip, with a published speedup over the same chip without it.",
+      "criteria": [
+        {
+          "id": "c1",
+          "text": "A DFlash- or DSpark-style parallel drafter runs in a production or paid-preview service.",
+          "met": null
+        },
+        {
+          "id": "c2",
+          "text": "The service decodes on an SRAM-first chip (Groq/Nvidia LPU, Cerebras, Trainium3SR's SRAM chip or similar).",
+          "met": null
+        },
+        {
+          "id": "c3",
+          "text": "The operator publishes a speedup versus the same hardware without speculative decoding.",
+          "met": null
+        }
+      ]
+    },
+    {
+      "made_on": "2026-12-15",
+      "author": "Paul",
+      "drafted_by": "Claude",
+      "status": "open",
+      "resolved_on": null,
+      "resolution_note": null,
+      "evidence": [],
+      "supersedes": null,
+      "likelihood": null,
+      "id": "p-split-supply",
+      "nodes": [
+        "ap-split-supply",
+        "deepinfer",
+        "groq-3",
+        "trainium3sr"
+      ],
+      "check_by": "2028-06-30",
+      "claim": "A production service on Chinese domestic hardware will run prefill on Ascend chips with HBM and decode on an HBM-free domestic chip.",
+      "criteria": [
+        {
+          "id": "c1",
+          "text": "A production service publicly documents prefill and decode for the same requests running on different chips.",
+          "met": null
+        },
+        {
+          "id": "c2",
+          "text": "Prefill runs on Huawei Ascend hardware.",
+          "met": null
+        },
+        {
+          "id": "c3",
+          "text": "Decode runs on a domestic Chinese chip with no HBM (SRAM- or LPDDR-based).",
+          "met": null
+        }
+      ]
+    },
+    {
+      "made_on": "2026-12-15",
+      "author": "Paul",
+      "drafted_by": "Claude",
+      "status": "open",
+      "resolved_on": null,
+      "resolution_note": null,
+      "evidence": [],
+      "supersedes": null,
+      "likelihood": null,
+      "id": "p-pixel-memory",
+      "nodes": [
+        "ap-pixel-memory",
+        "vtc-r1",
+        "deepseek-ocr",
+        "optical-critique"
+      ],
+      "check_by": "2028-12-31",
+      "claim": "A shipping model API or widely used agent framework will store older context as rendered images, with at least 5x fewer tokens and no more than a small quality loss.",
+      "criteria": [
+        {
+          "id": "c1",
+          "text": "A production API or agent framework (not only a paper) offers image-rendered context or memory as a documented feature.",
+          "met": null
+        },
+        {
+          "id": "c2",
+          "text": "Its documentation or an independent evaluation reports at least 5x fewer tokens than the text it replaces.",
+          "met": null
+        },
+        {
+          "id": "c3",
+          "text": "A long-context benchmark shows a quality loss of 3 points or less versus the text baseline.",
+          "met": null
+        }
+      ]
+    },
+    {
+      "made_on": "2026-12-15",
+      "author": "Paul",
+      "drafted_by": "Claude",
+      "status": "open",
+      "resolved_on": null,
+      "resolution_note": null,
+      "evidence": [],
+      "supersedes": null,
+      "likelihood": null,
+      "id": "p-raster-vector",
+      "nodes": [
+        "ap-raster-vector",
+        "unlimited-svg",
+        "nano-banana-3"
+      ],
+      "check_by": "2027-12-31",
+      "claim": "An open-weight model will turn photos into layered, editable SVG and run locally on non-NVIDIA hardware.",
+      "criteria": [
+        {
+          "id": "c1",
+          "text": "An open-weight model converts raster photos to SVG with separate named layers or groups.",
+          "met": null
+        },
+        {
+          "id": "c2",
+          "text": "It runs on Apple silicon, AMD GPUs or CPU without NVIDIA hardware, per its documentation or a reproducible report.",
+          "met": null
+        }
+      ]
+    },
+    {
+      "made_on": "2026-12-15",
+      "author": "Paul",
+      "drafted_by": "Claude",
+      "status": "open",
+      "resolved_on": null,
+      "resolution_note": null,
+      "evidence": [],
+      "supersedes": null,
+      "likelihood": null,
+      "id": "p-slot-memory",
+      "nodes": [
+        "slot-memory"
+      ],
+      "check_by": "2028-12-31",
+      "claim": "A shipping inference accelerator will use a memory type other than HBM, GDDR, LPDDR/DDR, SRAM or mask ROM for model weights or KV cache.",
+      "criteria": [
+        {
+          "id": "c1",
+          "text": "The memory type is not HBM, GDDR, LPDDR/DDR, SRAM or mask ROM (for example high-bandwidth flash or MRAM).",
+          "met": null
+        },
+        {
+          "id": "c2",
+          "text": "The accelerator is generally available or in paid preview.",
+          "met": null
+        }
+      ]
+    },
+    {
+      "made_on": "2026-12-15",
+      "author": "Paul",
+      "drafted_by": "Claude",
+      "status": "open",
+      "resolved_on": null,
+      "resolution_note": null,
+      "evidence": [],
+      "supersedes": null,
+      "likelihood": null,
+      "id": "p-slot-math",
+      "nodes": [
+        "slot-math"
+      ],
+      "check_by": "2028-12-31",
+      "claim": "A layer type or training method that fits none of this map's lanes as of 2026-12-15 will appear in at least two open-weight models of 30B+ parameters from different labs.",
+      "criteria": [
+        {
+          "id": "c1",
+          "text": "The technique is not described by any lane's question on this map as of 2026-12-15.",
+          "met": null
+        },
+        {
+          "id": "c2",
+          "text": "At least two open-weight models of 30B+ total parameters, from different organizations, use it.",
+          "met": null
+        }
+      ]
+    },
+    {
+      "made_on": "2026-12-15",
+      "author": "Paul",
+      "drafted_by": "Claude",
+      "status": "open",
+      "resolved_on": null,
+      "resolution_note": null,
+      "evidence": [],
+      "supersedes": null,
+      "likelihood": null,
+      "id": "p-slot-entrant",
+      "nodes": [
+        "slot-entrant"
+      ],
+      "check_by": "2028-12-31",
+      "claim": "A company founded after 2024-01-01 and not on this map will ship an inference accelerator in general availability with a named cloud or hyperscaler customer.",
+      "criteria": [
+        {
+          "id": "c1",
+          "text": "The company was founded after 2024-01-01 and is not an actor on this map as of 2026-12-15.",
+          "met": null
+        },
+        {
+          "id": "c2",
+          "text": "Its inference accelerator is generally available.",
+          "met": null
+        },
+        {
+          "id": "c3",
+          "text": "At least one cloud provider or hyperscaler is a named customer.",
+          "met": null
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "raschka-llm-gallery",
+      "title": "How LLMs build on each other (Sebastian Raschka)",
+      "url": "https://llm-gallery.com",
+      "publisher": "LLM Gallery",
+      "date": null
+    },
+    {
+      "id": "arxiv-1706.03762",
+      "title": "Attention Is All You Need",
+      "url": "https://arxiv.org/abs/1706.03762",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-1910.07467",
+      "title": "Root Mean Square Layer Normalization",
+      "url": "https://arxiv.org/abs/1910.07467",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2104.09864",
+      "title": "RoFormer: Enhanced Transformer with Rotary Position Embedding",
+      "url": "https://arxiv.org/abs/2104.09864",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2302.13971",
+      "title": "LLaMA: Open and Efficient Foundation Language Models",
+      "url": "https://arxiv.org/abs/2302.13971",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2006.16668",
+      "title": "GShard",
+      "url": "https://arxiv.org/abs/2006.16668",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2401.06066",
+      "title": "DeepSeekMoE",
+      "url": "https://arxiv.org/abs/2401.06066",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-1904.10509",
+      "title": "Generating Long Sequences with Sparse Transformers",
+      "url": "https://arxiv.org/abs/1904.10509",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2004.05150",
+      "title": "Longformer",
+      "url": "https://arxiv.org/abs/2004.05150",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2502.11089",
+      "title": "Native Sparse Attention",
+      "url": "https://arxiv.org/abs/2502.11089",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2606.13392",
+      "title": "MiniMax Sparse Attention",
+      "url": "https://arxiv.org/abs/2606.13392",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2612.07395",
+      "title": "MiniMax Sparse Attention 2",
+      "url": "https://arxiv.org/abs/2612.07395",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2305.13245",
+      "title": "GQA: Training Generalized Multi-Query Transformer Models",
+      "url": "https://arxiv.org/abs/2305.13245",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2405.04434",
+      "title": "DeepSeek-V2 (Multi-head Latent Attention)",
+      "url": "https://arxiv.org/abs/2405.04434",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2102.11174",
+      "title": "Linear Transformers Are Secretly Fast Weight Programmers (DeltaNet)",
+      "url": "https://arxiv.org/abs/2102.11174",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2312.00752",
+      "title": "Mamba: Linear-Time Sequence Modeling with Selective State Spaces",
+      "url": "https://arxiv.org/abs/2312.00752",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2412.06464",
+      "title": "Gated Delta Networks",
+      "url": "https://arxiv.org/abs/2412.06464",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2211.17192",
+      "title": "Fast Inference from Transformers via Speculative Decoding",
+      "url": "https://arxiv.org/abs/2211.17192",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2401.15077",
+      "title": "EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty",
+      "url": "https://arxiv.org/abs/2401.15077",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2503.01840",
+      "title": "EAGLE-3",
+      "url": "https://arxiv.org/abs/2503.01840",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2502.09992",
+      "title": "Large Language Diffusion Models (LLaDA)",
+      "url": "https://arxiv.org/abs/2502.09992",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2208.07339",
+      "title": "LLM.int8()",
+      "url": "https://arxiv.org/abs/2208.07339",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2210.17323",
+      "title": "GPTQ",
+      "url": "https://arxiv.org/abs/2210.17323",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2412.19437",
+      "title": "DeepSeek-V3 Technical Report",
+      "url": "https://arxiv.org/abs/2412.19437",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2402.17764",
+      "title": "The Era of 1-bit LLMs (BitNet b1.58)",
+      "url": "https://arxiv.org/abs/2402.17764",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2504.12285",
+      "title": "BitNet b1.58 2B4T Technical Report",
+      "url": "https://arxiv.org/abs/2504.12285",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2010.11929",
+      "title": "An Image is Worth 16x16 Words (ViT)",
+      "url": "https://arxiv.org/abs/2010.11929",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2103.00020",
+      "title": "Learning Transferable Visual Models (CLIP)",
+      "url": "https://arxiv.org/abs/2103.00020",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2502.00791",
+      "title": "Vision-centric Token Compression in LLMs (Vist)",
+      "url": "https://arxiv.org/abs/2502.00791",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2510.18234",
+      "title": "DeepSeek-OCR: Contexts Optical Compression",
+      "url": "https://arxiv.org/abs/2510.18234",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2512.03643",
+      "title": "Optical Context Compression Is Just (Bad) Autoencoding",
+      "url": "https://arxiv.org/abs/2512.03643",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2601.22069",
+      "title": "VTC-R1: Vision-Text Compression for Efficient Long-Context Reasoning",
+      "url": "https://arxiv.org/abs/2601.22069",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2602.19031",
+      "title": "SKYLIGHT: 3D Photonic In-Memory Tensor Core",
+      "url": "https://arxiv.org/abs/2602.19031",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2604.18496",
+      "title": "Homodyne Photonic Tensor Processor exceeds 1,000-TOPS",
+      "url": "https://arxiv.org/abs/2604.18496",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "rits-dflash",
+      "title": "DFlash: Block Diffusion Delivers 6x Faster LLM Inference",
+      "url": "https://rits.shanghai.nyu.edu/ai/dflash-block-diffusion-delivers-6x-faster-llm-inference",
+      "publisher": "NYU Shanghai RITS",
+      "date": null
+    },
+    {
+      "id": "rits-mercury2",
+      "title": "Inception Launches Mercury 2",
+      "url": "https://rits.shanghai.nyu.edu/ai/inception-launches-mercury-2-diffusion-powered-reasoning-at-1000-tokens-per-second/",
+      "publisher": "NYU Shanghai RITS",
+      "date": "2026-02-24"
+    },
+    {
+      "id": "together-cdlm",
+      "title": "Consistency diffusion language models",
+      "url": "https://www.together.ai/blog/consistency-diffusion-language-models",
+      "publisher": "Together AI",
+      "date": "2026-02-19"
+    },
+    {
+      "id": "google-diffusiongemma",
+      "title": "DiffusionGemma: 4x faster text generation",
+      "url": "https://blog.google/innovation-and-ai/technology/developers-tools/diffusion-gemma-faster-text-generation/",
+      "publisher": "Google",
+      "date": "2026-06-10"
+    },
+    {
+      "id": "aicentral-hardwired",
+      "title": "Hardwired (Taalas HC2 and FP4)",
+      "url": "https://aicentral.substack.com/p/hardwired",
+      "publisher": "AI Central",
+      "date": null
+    },
+    {
+      "id": "dev-bitcpm",
+      "title": "ModelBest Drops BitCPM-CANN: First 1.58-bit LLM on Ascend 910B",
+      "url": "https://dev.to/gentic_news/modelbest-drops-bitcpm-cann-first-158-bit-llm-on-ascend-910b-3llf",
+      "publisher": "DEV Community",
+      "date": null
+    },
+    {
+      "id": "alphaxiv-2609.16338",
+      "title": "Breaking the 1.58-bit Barrier for Ternary LLMs (BITCOS)",
+      "url": "https://www.alphaxiv.org/abs/2609.16338",
+      "publisher": "alphaXiv",
+      "date": "2026-09-14"
+    },
+    {
+      "id": "newstack-bitcos",
+      "title": "Intel squeezed a 1.58-bit LLM down to 1.485 bits",
+      "url": "https://thenewstack.io/?p=22837206",
+      "publisher": "The New Stack",
+      "date": "2026-09-17"
+    },
+    {
+      "id": "google-nb3",
+      "title": "Nano Banana 3 brings precise creative control to your images",
+      "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/nano-banana-3/",
+      "publisher": "Google",
+      "date": "2026-12-08"
+    },
+    {
+      "id": "gcloud-nb3",
+      "title": "Introducing Nano Banana 3",
+      "url": "https://cloud.google.com/blog/products/ai-machine-learning/announcing-nano-banana-3",
+      "publisher": "Google Cloud",
+      "date": "2026-12-08"
+    },
+    {
+      "id": "gh-unlimited-svg",
+      "title": "baidu/Unlimited-SVG",
+      "url": "https://github.com/baidu/Unlimited-SVG",
+      "publisher": "Baidu",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "hpcwire-sram",
+      "title": "SRAM Chips Pulling Ahead in the New AI World",
+      "url": "https://www.hpcwire.com/aiwire/2026/06/17/sram-chips-pulling-ahead-in-the-new-ai-world/",
+      "publisher": "HPCwire",
+      "date": "2026-06-17"
+    },
+    {
+      "id": "ieee-groq3",
+      "title": "Nvidia Groq 3",
+      "url": "https://spectrum.ieee.org/amp/nvidia-groq-3-2676218078",
+      "publisher": "IEEE Spectrum",
+      "date": null
+    },
+    {
+      "id": "techinsights-groq3",
+      "title": "The Inference Bottleneck: What NVIDIA's New Inference Chip Means for HBM",
+      "url": "https://www.techinsights.com/ja/node/61270",
+      "publisher": "TechInsights",
+      "date": "2026-03-23"
+    },
+    {
+      "id": "wccftech-trn3sr",
+      "title": "Amazon Trainium3SR: HBM-less",
+      "url": "https://wccftech.com/amazon-trainium3sr-41pb-bandwidth-hbm-less-frontier-ai-models/",
+      "publisher": "Wccftech",
+      "date": null
+    },
+    {
+      "id": "substack-chipmap",
+      "title": "The inference chip architecture map",
+      "url": "https://damnang2.substack.com/p/the-inference-chip-architecture-map",
+      "publisher": "Substack",
+      "date": null
+    },
+    {
+      "id": "register-positron",
+      "title": "Positron: we don't need no fancy HBM",
+      "url": "https://www.theregister.com/2026/02/04/positron_hbm_no_need/",
+      "publisher": "The Register",
+      "date": "2026-02-04"
+    },
+    {
+      "id": "abi-qualcomm",
+      "title": "Qualcomm Challenges HBM Dependence in AI Inference",
+      "url": "https://www.abiresearch.com/market-research/insight/7788076-qualcomm-challenges-hbm-dependence-in-ai-i",
+      "publisher": "ABI Research",
+      "date": "2026-07-20"
+    },
+    {
+      "id": "hwbusters-intel",
+      "title": "Intel Crescent Island skips HBM: 480 GB of LPDDR5X",
+      "url": "https://hwbusters.com/news/intel-crescent-island-skips-hbm-480-gb-of-lpddr5x-on-a-350-w-air-cooled-card/",
+      "publisher": "Hardware Busters",
+      "date": null
+    },
+    {
+      "id": "cnx-taalas",
+      "title": "Taalas HC1 hardwired Llama 3.1 8B accelerator",
+      "url": "https://www.cnx-software.com/2026/02/22/taalas-hc1-hardwired-llama-3-1-8b-ai-accelerator-delivers-up-to-17000-tokens-s/",
+      "publisher": "CNX Software",
+      "date": "2026-02-22"
+    },
+    {
+      "id": "falk-taalas",
+      "title": "AI baked into silicon",
+      "url": "https://falkai.substack.com/p/ai-baked-into-silicon-what-hardwired",
+      "publisher": "Substack",
+      "date": null
+    },
+    {
+      "id": "siliconangle-amd-taalas",
+      "title": "AMD acquires Taalas to hardwire AI models into silicon",
+      "url": "https://siliconangle.com/?p=808891",
+      "publisher": "SiliconANGLE",
+      "date": "2026-08-06"
+    },
+    {
+      "id": "trendforce-950pr",
+      "title": "Huawei Debuts Atlas 350 on Ascend 950PR with In-house HBM",
+      "url": "https://www.trendforce.com/news/2026/03/23/news-huawei-debuts-atlas-350-on-ascend-950pr-with-in-house-hbm-touting-2-8x-h20-performance/",
+      "publisher": "TrendForce",
+      "date": "2026-03-23"
+    },
+    {
+      "id": "dev-dsv4-ascend",
+      "title": "DeepSeek V4 on Huawei's Ascend 950",
+      "url": "https://dev.to/lanternproton/deepseek-v4-on-huaweis-ascend-950-a-real-stress-test-for-chinas-ai-chip-ecosystem-ook",
+      "publisher": "DEV Community",
+      "date": null
+    },
+    {
+      "id": "tpu-950dt",
+      "title": "Huawei Prepares 160,000 Ascend 950DT Accelerators for DeepSeek",
+      "url": "https://www.techpowerup.com/352416/huawei-prepares-160-000-ascend-950dt-accelerators-for-deepseek-data-center",
+      "publisher": "TechPowerUp",
+      "date": "2026-09-06"
+    },
+    {
+      "id": "gt-deepinfer",
+      "title": "DeepSeek open-sources inference code for Huawei's Ascend chips",
+      "url": "https://www.globaltimes.cn/page/202612/1375512.shtml",
+      "publisher": "Global Times",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "epoch-huawei",
+      "title": "Huawei's roadmap to 2031",
+      "url": "https://epoch.ai/publications/huaweis-roadmap-to-2031",
+      "publisher": "Epoch AI",
+      "date": null
+    },
+    {
+      "id": "ms-aoc",
+      "title": "Analog optical computer for AI inference and combinatorial optimization",
+      "url": "https://www.microsoft.com/en-us/research/publication/analog-optical-computer-for-ai-inference-and-combinatorial-optimization/",
+      "publisher": "Microsoft Research",
+      "date": null
+    },
+    {
+      "id": "nvidia-nvfp4",
+      "title": "Introducing NVFP4 for efficient and accurate low-precision inference",
+      "url": "https://developer.nvidia.com/blog/introducing-nvfp4-for-efficient-and-accurate-low-precision-inference",
+      "publisher": "NVIDIA",
+      "date": "2025-06"
+    },
+    {
+      "id": "amd-mxfp4",
+      "title": "NVFP4 to MXFP4 requantization on MI350X/MI355X",
+      "url": "https://rocm.blogs.amd.com/software-tools-optimization/nvfp4-to-mxfp4/README.html",
+      "publisher": "AMD ROCm blog",
+      "date": null
+    },
+    {
+      "id": "cset-910b",
+      "title": "Pushing the Limits: Huawei's AI Chip Tests U.S. Export Controls",
+      "url": "https://cset.georgetown.edu/publication/pushing-the-limits-huaweis-ai-chip-tests-u-s-export-controls/",
+      "publisher": "CSET",
+      "date": null
+    },
+    {
+      "id": "reuters-910b",
+      "title": "Factbox: How Huawei plans to rival Nvidia (Baidu 910B order)",
+      "url": "https://techcentral.co.za/huawei-plans-take-on-nvidia-in-ai-chips/234753/",
+      "publisher": "Reuters via TechCentral",
+      "date": "2023-11-07"
+    },
+    {
+      "id": "hf-bitcpm",
+      "title": "openbmb/BitCPM-CANN-3B model card",
+      "url": "https://huggingface.co/openbmb/BitCPM-CANN-3B",
+      "publisher": "Hugging Face",
+      "date": null
+    },
+    {
+      "id": "aboutamazon-trn3sr",
+      "title": "Amazon unveils Trainium3SR (re:Invent 2026)",
+      "url": "https://vmblog.com/news/amazon-unveils-trainium3sr-a-faster-ai-inference-chip-plus-new-trainium-graviton-and-nitro-advancements/",
+      "publisher": "VMblog",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "amd-taalas-pr",
+      "title": "AMD Acquires Taalas to Advance Compute Solutions for AI Inference",
+      "url": "https://ir.amd.com/news-events/press-releases/detail/1296",
+      "publisher": "AMD",
+      "date": "2026-08-06"
+    },
+    {
+      "id": "tpu-amd-taalas-close",
+      "title": "AMD Completes Acquisition of Taalas",
+      "url": "https://www.techpowerup.com/354943/amd-completes-acquisition-of-taalas-to-advance-ai-inference-innovation",
+      "publisher": "TechPowerUp",
+      "date": "2026-11-17"
+    },
+    {
+      "id": "siliconangle-taalas-hc1",
+      "title": "Taalas raises $169M to develop model-specific AI chips",
+      "url": "https://siliconangle.com/2026/02/19/taalas-raises-169m-funding-develop-model-specific-ai-chips/",
+      "publisher": "SiliconANGLE",
+      "date": "2026-02-19"
+    },
+    {
+      "id": "newstack-deepinfer",
+      "title": "DeepSeek open-sources the inference engine behind its API",
+      "url": "https://thenewstack.io/deepseek-deepinfer-huawei-nvidia/",
+      "publisher": "The New Stack",
+      "date": "2026-10-20"
+    },
+    {
+      "id": "technode-deepinfer",
+      "title": "DeepSeek opens production inference code for Huawei Ascend chips",
+      "url": "https://technode.com/2026/12/02/deepseek-opens-production-inference-code-for-huawei-ascend-chips/",
+      "publisher": "TechNode",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "arxiv-2612.11484",
+      "title": "MiniMax-M4: Scaling Model Intelligence Under Compute Constraints",
+      "url": "https://arxiv.org/abs/2612.11484",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "mistral-large-4",
+      "title": "Mistral Large 4 public preview (release note)",
+      "url": "https://docs.mistral.ai/resources/release-note/2026-10-06-mistral-large-4-public-preview",
+      "publisher": "Mistral",
+      "date": "2026-10-06"
+    },
+    {
+      "id": "tpu-crescent-2025",
+      "title": "Intel Unveils Crescent Island Data Center GPU",
+      "url": "https://www.techpowerup.com/341894/intel-unveils-crescent-island-data-center-gpu-with-xe3p-architecture-and-160-gb-of-memory",
+      "publisher": "TechPowerUp",
+      "date": "2025-10-14"
+    },
+    {
+      "id": "qualcomm-ai200-pr",
+      "title": "Qualcomm Unveils AI200 and AI250",
+      "url": "https://www.qualcomm.com/news/releases/2025/10/qualcomm-unveils-ai200-and-ai250-redefining-rack-scale-data-cent",
+      "publisher": "Qualcomm",
+      "date": "2025-10-27"
+    },
+    {
+      "id": "bloomberg-950dt",
+      "title": "DeepSeek plans 160,000 Huawei Ascend 950DT chips (Bloomberg via The Edge)",
+      "url": "https://theedgemalaysia.com/node/816910",
+      "publisher": "The Edge Malaysia",
+      "date": "2026-09-04"
+    },
+    {
+      "id": "ltd-prelude",
+      "title": "OpenEuroLLM Releases Fully Open Prelude 9B Base Model",
+      "url": "https://letsdatascience.com/news/openeurollm-releases-fully-open-prelude-9b-base-model-85366133",
+      "publisher": "Let's Data Science",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "marktech-kolibri",
+      "title": "Aleph Alpha releases Kolibri, a 78.1B open-weight English-German MoE",
+      "url": "https://www.marktechpost.com/2026/10/04/aleph-alpha-releases-kolibri-a-78-1b-open-weight-english-german-moe-model-with-only-3-46b-active-parameters/",
+      "publisher": "MarkTechPost",
+      "date": "2026-10-04"
+    },
+    {
+      "id": "raschka-olala",
+      "title": "Olala v1.0 Mini 7A1B architecture",
+      "url": "https://sebastianraschka.com/llm-architecture-gallery/models/olala-v1-0-mini-7a1b/",
+      "publisher": "Sebastian Raschka",
+      "date": null
+    },
+    {
+      "id": "arxiv-2607.05147",
+      "title": "DSpark: Confidence-Scheduled Speculative Decoding with Semi-Autoregressive Generation",
+      "url": "https://arxiv.org/abs/2607.05147",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "vllm-dspark",
+      "title": "How we trained the fastest DSpark for Kimi-K3",
+      "url": "https://vllm.ai/blog/2026-09-15-kimi-k3-dspark",
+      "publisher": "vLLM",
+      "date": "2026-09-15"
+    },
+    {
+      "id": "converge-groq",
+      "title": "Nvidia–Groq licensing deal (context in Taalas launch coverage)",
+      "url": "https://convergedigest.com/108820-2/",
+      "publisher": "Converge Digest",
+      "date": null
+    },
+    {
+      "id": "mwl-trn3sr-cerebras",
+      "title": "AWS launches chip combination for faster AI replies",
+      "url": "https://www.mobileworldlive.com/ai-cloud/aws-launches-chip-combination-for-faster-ai-replies/",
+      "publisher": "Mobile World Live",
+      "date": "2026-12-02"
+    }
+  ]
+}

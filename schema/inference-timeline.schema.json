@@ -1,0 +1,667 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "inference-timeline.schema.json",
+  "title": "Lineage timeline",
+  "description": "Lanes of ideas over time, with influence edges, story beats and open slots. No layout is stored; renderers derive positions. v1.1 adds predictions, per-node verification and corrections, and quarter dates.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "meta",
+    "time",
+    "families",
+    "lanes",
+    "nodes",
+    "edges",
+    "sources",
+    "predictions"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "meta": {
+      "type": "object",
+      "required": [
+        "title",
+        "as_of"
+      ],
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date"
+        },
+        "thesis": {
+          "type": "string"
+        },
+        "extension_rules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "time": {
+      "type": "object",
+      "required": [
+        "start",
+        "now",
+        "horizon"
+      ],
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/partialDate"
+        },
+        "now": {
+          "$ref": "#/$defs/partialDate"
+        },
+        "horizon": {
+          "$ref": "#/$defs/partialDate"
+        },
+        "scale_hint": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "$ref": "#/$defs/partialDate"
+              },
+              "to": {
+                "$ref": "#/$defs/partialDate"
+              },
+              "units_per_year": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      }
+    },
+    "vocab": {
+      "type": "object"
+    },
+    "families": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "name": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "lanes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "family",
+          "name",
+          "order"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "family": {
+            "$ref": "#/$defs/id"
+          },
+          "name": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "order": {
+            "type": "number"
+          },
+          "open_start": {
+            "type": "boolean"
+          },
+          "open_end": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/node"
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "from",
+          "to",
+          "type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "from": {
+            "$ref": "#/$defs/id"
+          },
+          "to": {
+            "$ref": "#/$defs/id"
+          },
+          "type": {
+            "enum": [
+              "builds_on",
+              "combines",
+              "enables",
+              "runs_on",
+              "critiques",
+              "acquires",
+              "would_combine",
+              "realizes"
+            ]
+          },
+          "note": {
+            "type": "string"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "story": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "window",
+          "focus_nodes"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "window": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "$ref": "#/$defs/partialDate"
+              },
+              "to": {
+                "$ref": "#/$defs/partialDate"
+              }
+            }
+          },
+          "focus_nodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "focus_edges": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "narration": {
+            "type": "string"
+          },
+          "duration_s": {
+            "type": "number",
+            "description": "Suggested beat length for video renders"
+          }
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "url"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "publisher": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "predictions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/prediction"
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9.-]*$"
+    },
+    "partialDate": {
+      "type": "string",
+      "pattern": "^\\d{4}(-(\\d{2}(-\\d{2})?|Q[1-4]))?$"
+    },
+    "node": {
+      "type": "object",
+      "required": [
+        "id",
+        "lane",
+        "label",
+        "kind",
+        "date_precision",
+        "date_status",
+        "summary",
+        "sources"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "lane": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "type": "string",
+          "description": "Short display name, about 30 characters or fewer"
+        },
+        "date": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/partialDate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "date_precision": {
+          "enum": [
+            "day",
+            "month",
+            "quarter",
+            "year",
+            "window",
+            "unknown"
+          ]
+        },
+        "date_status": {
+          "enum": [
+            "confirmed",
+            "estimated",
+            "expected",
+            "speculative"
+          ]
+        },
+        "window": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "$ref": "#/$defs/partialDate"
+            },
+            "to": {
+              "$ref": "#/$defs/partialDate"
+            }
+          }
+        },
+        "board_date": {
+          "$ref": "#/$defs/partialDate"
+        },
+        "kind": {
+          "enum": [
+            "paper",
+            "model",
+            "product",
+            "event",
+            "critique",
+            "expected",
+            "adjacent_possible",
+            "open_slot"
+          ]
+        },
+        "actors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "summary": {
+          "type": "string"
+        },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "value"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "value": {},
+              "unit": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "basis": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "supply_chain": {
+          "type": "object",
+          "properties": {
+            "avoids_hbm": {
+              "type": "boolean"
+            },
+            "memory": {
+              "type": "string"
+            }
+          }
+        },
+        "combines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "why_now": {
+          "type": "string"
+        },
+        "catch": {
+          "type": "string"
+        },
+        "caveat": {
+          "type": "string"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "needs_source": {
+          "type": "boolean"
+        },
+        "verified_on": {
+          "oneOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Last date the node was checked against its sources"
+        },
+        "corrections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "on",
+              "field",
+              "source"
+            ],
+            "properties": {
+              "on": {
+                "type": "string",
+                "format": "date"
+              },
+              "field": {
+                "type": "string"
+              },
+              "was": {},
+              "now": {},
+              "source": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "predictions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "caveat_sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "prediction": {
+      "type": "object",
+      "required": [
+        "id",
+        "claim",
+        "made_on",
+        "author",
+        "nodes",
+        "criteria",
+        "check_by",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "claim": {
+          "type": "string"
+        },
+        "made_on": {
+          "type": "string",
+          "format": "date"
+        },
+        "author": {
+          "type": "string"
+        },
+        "drafted_by": {
+          "type": "string"
+        },
+        "nodes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "criteria": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "text",
+              "met"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "met": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "check_by": {
+          "type": "string",
+          "format": "date"
+        },
+        "status": {
+          "enum": [
+            "open",
+            "confirmed",
+            "refuted",
+            "partial",
+            "withdrawn"
+          ]
+        },
+        "resolved_on": {
+          "oneOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "resolution_note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Source ids"
+        },
+        "supersedes": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "likelihood": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "required": [
+                "value",
+                "source"
+              ],
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "source": {
+                  "type": "string",
+                  "description": "Source id of an authoritative forecast; never self-assigned"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "confirmed",
+                  "refuted",
+                  "partial",
+                  "withdrawn"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "resolved_on",
+              "resolution_note"
+            ],
+            "properties": {
+              "resolved_on": {
+                "type": "string"
+              },
+              "resolution_note": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

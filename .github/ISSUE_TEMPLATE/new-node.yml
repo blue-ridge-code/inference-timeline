@@ -1,0 +1,26 @@
+name: Propose a node
+description: A paper, model, chip, deal or critique that belongs on the map
+labels: [data, new-node]
+body:
+  - type: input
+    id: label
+    attributes: { label: Name, description: "About 30 characters" }
+    validations: { required: true }
+  - type: input
+    id: lane
+    attributes: { label: Lane, description: "Existing lane id, or 'new' and describe it below" }
+    validations: { required: true }
+  - type: input
+    id: date
+    attributes: { label: Date, description: "2026, 2026-05, 2026-05-18 or 2026-Q4" }
+  - type: textarea
+    id: summary
+    attributes: { label: One-line summary }
+    validations: { required: true }
+  - type: textarea
+    id: influences
+    attributes: { label: Influences and descendants, description: "Existing node ids and edge types" }
+  - type: textarea
+    id: sources
+    attributes: { label: Sources, description: "Primary sources preferred" }
+    validations: { required: true }

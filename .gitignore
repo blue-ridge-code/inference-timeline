@@ -37,3 +37,6 @@ __pycache__/
 node_modules/
 /dist/
 /build/
+
+# --- inference-timeline: local site build ---
+_site/

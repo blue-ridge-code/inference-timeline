@@ -1,80 +1,114 @@
-# Project: <project name>
+# Project: How inference gets cheaper (inference-timeline)
 
-> **Status: kickoff-pending** (default for repositories created from this template)
-> Agents: run the `kickoff` skill before any other work (AGENTS.md, Rule #1).
+> **Status: operational**
 > Lifecycle: `kickoff-pending` -> `planning-active` -> `implementation-ready` -> `operational`
-> (see [docs/agents/lifecycle.md](agents/lifecycle.md) for what each phase permits and the
-> `Status: active` migration rule). Minimal kickoff ends at `planning-active` — it does not
-> wait on optional runtimes, full provider configuration, device access, or implementation
-> tooling.
-> Template-source exception: if `git remote get-url origin` points to
-> `blue-ridge-code/vscode-template` (HTTPS or SSH), skip kickoff and preserve this file as
-> distributable template content.
+> (see [docs/agents/lifecycle.md](agents/lifecycle.md)).
 
 ## Mission
 
-<!-- One paragraph: what this project is and why it exists. -->
+An interactive, source-backed history and possible future of AI inference cost. The thesis
+is that at decode, memory traffic limits inference more than arithmetic does. Every lineage
+on the map either moves fewer bytes or moves memory off HBM and advanced packaging, and
+these toolkits are converging. The site shows lineages as lanes over time, with typed
+influence edges and a narrated story mode. A prediction ledger records falsifiable claims
+about the frontier and scores them as reality arrives. History is never edited away.
 
 ## Project type
 
-<!-- software | writing | research | admin-errand | organization | mixed -->
+mixed — research (sourced timeline data and predictions) plus software (a static renderer
+and a validation script).
 
 ## Project shape
 
-<!-- Scale band: 1 | 2-5 | 6-20 | 20+ top-level work areas.
-     Count modules/packages/services for software; count distinct work-product or
-     subject-area folders otherwise. Exclude repository support folders.
-     Writing/research/mixed: also record expected source-file count when relevant.
-     Session horizon: single-session | multi-session. -->
+- Scale band: **2-5** work areas: `data/` (with `schema/`), `site/`, `scripts/`, and the
+  project docs under `docs/`.
+- Sources: 85 cited sources as of 2026-12-15, growing with each node. They are stored as
+  structured records in the data file, not as source documents in the repo.
+- Session horizon: **multi-session**. The data is updated as events happen, and
+  predictions resolve between 2027-12-31 and 2028-12-31.
 
 ## Stakeholders and audience
 
-<!-- Who this is for; who is affected; who approves external-facing output. -->
+- Owner and approver: Paul (`blue-ridge-code`). He approves every new prediction and any
+  external-facing change.
+- Audience: technically literate readers who follow AI infrastructure, such as engineers,
+  analysts and investors. They know what a GPU is, but not necessarily what MLA or LPDDR
+  are.
+- Future contributors submit through pull requests and issues. See
+  [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Definition of done
 
-<!-- Observable end state. How will we know this project succeeded? -->
+This project has no final end state; it is a living record. It succeeds when:
+
+1. Each dated node cites a source, and its `verified_on` date is less than six months old
+   whenever it is used in a story beat.
+2. Every prediction is resolved on or soon after its `check_by` date, with evidence, and
+   the scorecard shows the result.
+3. New items can be added by editing data only. CI rejects deleted ids and edits to frozen
+   predictions.
+4. The site is publicly reachable on GitHub Pages and works on desktop and phone.
 
 ## Hard constraints
 
-<!-- Deadlines, budget, privacy requirements, legal/safety boundaries. -->
+- License: MIT for all code and data ([LICENSE](../LICENSE)).
+- No invented probabilities. A likelihood is allowed only with an authoritative source
+  ([docs/editorial-standards.md](editorial-standards.md)).
+- Frontier positions are placeholders, not forecasts, and must look different from dated
+  history.
+- The repository is public, so nothing private, licensed-for-personal-use, or secret goes
+  in it.
 
 ## Autonomy level
 
-<!-- Agreed at kickoff, per AGENTS.md "Human gates". Note any project-specific
-     additions to the human-owned list. -->
+Template default (AGENTS.md "Human gates"), plus one project-specific gate: **committing a
+new prediction** needs Paul's approval, because predictions are frozen once merged. Agents
+may draft predictions and resolutions. Resolving an existing prediction follows the normal
+pull-request review.
 
 ## Lifecycle phase
 
-<!-- Current phase: kickoff-pending | planning-active | implementation-ready | operational.
-     Record the date each phase was entered and, for implementation-ready, the owner who
-     approved the transition and the date. See docs/agents/lifecycle.md. -->
+- `kickoff-pending`: 2026-12-15, created from `blue-ridge-code/vscode-template`.
+- `planning-active`: 2026-12-15 (kickoff). Scope and design were settled earlier in the
+  Claude conversation that produced schema v1.1.
+- `implementation-ready`: 2026-12-15, approved by Paul. His build request said: "Start
+  by proposing the extended schema … and the site architecture, then build."
+- `operational`: 2026-12-15. The site is published as a Claude artifact. GitHub Pages
+  deployment is pending repo settings.
 
 ## Architecture / areas of concern
 
-<!-- Software: modules with small, non-overlapping boundaries (nested AGENTS.md per area).
-     Non-software: the work products and folder conventions. Decided at kickoff. -->
+| Area | Contents | Boundary |
+|---|---|---|
+| `data/` | `inference-timeline.json`, the only source of truth | Content changes happen here only |
+| `schema/` | JSON Schema v1.1 | Change only with a migration in `scripts/migrations/` and a CHANGELOG entry |
+| `site/` | `index.html`, a self-contained renderer with no build step | Holds no content; reads `data/` by relative path |
+| `scripts/` | `check_timeline.py` (validation, CI) and `migrations/` | Zero runtime deps beyond `jsonschema` |
+| `docs/` | Project docs: `data-model.md`, `predictions.md`, `architecture.md`, `editorial-standards.md` | Template agent docs stay under `docs/agents/` |
+
+Detail: [docs/architecture.md](architecture.md).
 
 ## Activated layers
 
-<!-- Apply docs/agents/layer-activation-guide.md. Record wiki, intake, tracker, and
-     external-tool decisions with reasons. Delete what is not activated. -->
+| Layer | Decision | Reason |
+|---|---|---|
+| Tracker | **Active: GitHub Issues** | Multi-session work with dated checkpoints (prediction check-by dates) |
+| External tools | **Active: GitHub connector / Actions** | CI validation and Pages deployment |
+| Wiki | Not activated | Sources are structured records in the data file, not a document corpus |
+| Intake | Not activated | No regular phone, chat or email drops. Additions arrive as issues or PRs. |
+| `ontology-agent` | Not activated | 2-5 work areas and one data file; the data is already a typed graph |
 
 ## Skills installed
 
-<!-- Core/default: human-review-queue ships checked in; its runtime deploys only when the
-     project has a concrete review gate. Kickoff selects skills for every phase but installs
-     just-in-time, in three buckets — record each skill under the bucket it's in:
-       - Installed now (planning phase): wayfinder, grilling, and any of research /
-         domain-modeling / prototype the project selected. Recorded in skills-lock.json.
-       - Selected; installs at first session boundary: handoff.
-       - Selected; installs at implementation-ready: codebase-design, tdd, diagnosing-bugs,
-         code-review (whichever the project selected).
-     ontology-agent: record "selected; activation deferred" here if chosen before the
-     project has 6+ real modules or real dependency manifests (see layer-activation-guide.md
-     and the ontology-agent SKILL.md). -->
+- Installed now (planning phase): `wayfinder`, `grilling` (recorded in `skills-lock.json`).
+- Checked in from the template: `human-review-queue` (runtime not deployed),
+  `language-persona`, `documentation-audit`, `project-gap-analyzer`, `gauntlet-loop`.
+- Selected; installs at the first session boundary: `handoff`.
+- Selected; installs on demand: `code-review`, `diagnosing-bugs`, both for renderer work.
+- `human-review-queue` is the likely tool for the prediction-approval gate if PR review
+  proves too coarse.
 
 ## Tracker
 
-<!-- GitHub Issues (default for repos) | docs/backlog.md (local mode) |
-     none (single session, no blockers or dependencies) -->
+GitHub Issues on `blue-ridge-code/inference-timeline`. A `wayfinder:map` issue anchors the
+roadmap.

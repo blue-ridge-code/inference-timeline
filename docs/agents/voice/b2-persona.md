@@ -60,4 +60,4 @@ defines one.
 
 ## Project setting
 
-<!-- Filled at kickoff when voice matters. -->
+kickoff default — median, unrefined (2026-12-15).

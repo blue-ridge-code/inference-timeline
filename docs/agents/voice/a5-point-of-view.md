@@ -60,5 +60,4 @@ refines it later, and is where creative work sets real narrative POV.
 
 ## Project setting
 
-<!-- Filled at kickoff when voice matters. Suggested format:
-       Docs: … · Persuasive: … · Creative: …  -->
+kickoff default — median, unrefined (2026-12-15).

@@ -105,5 +105,4 @@ registers.
 
 ## Project setting
 
-<!-- Filled at kickoff. Suggested format: the ladder table above, edited to this
-     project's registers, with a one-line reason per non-default cell. -->
+kickoff default — median, unrefined (2026-12-15).

@@ -1,0 +1,16 @@
+name: Report a correction
+description: A wrong date, label, metric or attribution
+labels: [data, correction]
+body:
+  - type: input
+    id: node
+    attributes: { label: Node id }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: What is wrong and what it should be }
+    validations: { required: true }
+  - type: textarea
+    id: sources
+    attributes: { label: Source }
+    validations: { required: true }

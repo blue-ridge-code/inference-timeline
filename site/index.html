@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How inference gets cheaper</title>
+<meta name="claude:search" content="An interactive timeline of how AI inference gets cheaper, from the 2017 Transformer to a 2027–28 frontier. Lanes of ideas (model math, decoding, number formats, vision compression, hardware) run left to right with influence lines between them; a story mode steps through the history, and a prediction ledger tracks falsifiable claims about what comes next and scores them as reality arrives.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0d12,#e9ecf5);--mute:light-dark(#5a6070,#98a0b5);--zone:light-dark(#eef2ff,#121833);--line:light-dark(#d5dbec,#262e4a);--strip:#1240e0;--acc:#1240e0;--hot:#e6261f;--ok:#00a05a;--warn:#c98a00;
+--f-model-math:#1240e0;--f-decoding:#0f8f80;--f-formats:#c98a00;--f-perception:#b5179e;--f-hardware:#e04a12;--f-frontier:#6b7280}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+a{color:var(--acc)}button,select,input,textarea{font:inherit;font-size:16px}
+button{min-height:40px;padding:0 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+.chip{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--strip);color:#fff;padding:18px clamp(16px,3vw,32px) 0}
+header h1{font-size:clamp(28px,4vw,44px)}
+header p{max-width:70ch;margin:8px 0 14px;color:#dbe3ff}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{color:#fff;text-decoration:none;padding:10px 16px;border-radius:6px 6px 0 0;font-weight:600}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+</style>
+<header>
+  <h1>How inference gets cheaper</h1>
+  <p id="thesis">Memory traffic, not arithmetic, limits inference at decode. Every lineage here either moves fewer bytes or moves memory off HBM and advanced packaging.</p>
+  <nav aria-label="Views"><a href="#timeline">Timeline</a><a href="#story">Story</a><a href="#predictions">Predictions</a><a href="#add">Add &amp; export</a></nav>
+</header>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px clamp(16px,3vw,32px);border-bottom:1px solid var(--line)}
+.bar label{display:flex;gap:6px;align-items:center;font-size:14px}
+.bar input[type=search]{min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:200px}
+.fam{display:flex;gap:6px;flex-wrap:wrap}
+.fam button{min-height:32px;font-size:14px;display:flex;gap:6px;align-items:center}
+.fam button[aria-pressed=false]{opacity:.45}
+.sw{width:10px;height:10px;border-radius:50%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);align-items:center}
+.legend svg{vertical-align:middle}
+#tl{display:grid;grid-template-columns:minmax(0,1fr) 360px;border-bottom:1px solid var(--line)}
+#sc{overflow:auto;max-height:78vh;scroll-behavior:smooth;--lw:150px}
+#inner{width:max-content}
+#axrow{position:sticky;top:0;z-index:3;display:flex;background:var(--bg);border-bottom:1px solid var(--line)}
+#corner{position:sticky;left:0;z-index:1;flex:none;width:var(--lw);background:var(--bg);border-right:1px solid var(--line);font-size:11px;color:var(--mute);padding:4px 8px;line-height:1.2}
+#ax{display:block}#ax text{font:12px Inter,sans-serif;fill:var(--mute)}#ax .now{fill:var(--hot);font-weight:600}
+#body{display:flex}#plane{position:relative}
+#cards{position:absolute;inset:0;pointer-events:none}
+.card{position:absolute;width:224px;height:112px;overflow:hidden;pointer-events:auto;cursor:pointer;background:color-mix(in srgb,var(--bg) 92%,transparent);border:1px solid var(--line);border-left:3px solid var(--c);border-radius:6px;padding:5px 8px;font-size:12px;line-height:1.3}
+.card b{display:block;font-size:13px}.card i{font-style:normal;color:var(--mute);display:block}
+.card p{margin:3px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.card.spec{border-style:dashed;border-left-style:solid}
+.dim .card:not(.on){opacity:.25}.card.sel{outline:2px solid var(--ink)}
+#lanes{flex:none;width:var(--lw);border-right:1px solid var(--line);background:var(--bg);position:sticky;left:0;z-index:1}
+#lanes div{position:absolute;left:0;right:0;padding:5px 8px;font-size:13px;line-height:1.2;border-top:1px solid var(--line);overflow:hidden;cursor:pointer}
+#lanes div:hover b{text-decoration:underline}
+#lanes div.open{background:var(--zone);overflow:auto}#lanes div.open span{display:block;-webkit-line-clamp:unset}
+#lanes em{display:block;font-style:normal;font-size:12px;color:var(--mute);margin-top:6px}
+#lanes b{display:block;font-weight:600}
+#lanes span{color:var(--mute);font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#svg{display:block}
+#svg text{font:12px Inter,sans-serif;fill:var(--ink)}
+#svg .axis text{fill:var(--mute)}
+#svg .grid{stroke:var(--line)}
+#svg .lane-sep{stroke:var(--line)}
+#svg .fam-band{fill:var(--zone)}
+#svg .front{fill:url(#hatch)}
+#svg .now line{stroke:var(--hot);stroke-width:2}
+#svg .now text{fill:var(--hot);font-weight:600}
+#svg .e{fill:none;stroke:var(--mute);stroke-width:1.2;opacity:.35}
+#svg .e.x{opacity:.55}
+#svg .e.t-combines{stroke-width:2}
+#svg .e.t-enables{stroke-dasharray:5 3}
+#svg .e.t-runs_on{stroke-dasharray:2 3}
+#svg .e.t-critiques{stroke:var(--hot);stroke-dasharray:6 3}
+#svg .e.t-would_combine{stroke-dasharray:3 4}
+#svg .e.t-realizes{stroke:var(--ok);stroke-width:2.2;opacity:.8}
+#svg .e.t-acquires{stroke-width:2.5;stroke-dasharray:1 3;stroke-linecap:round}
+#svg .n{cursor:pointer}
+#svg .n text{paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+#svg .win{opacity:.25}
+.dim #svg .n:not(.on){opacity:.18}
+.dim #svg .e:not(.on){opacity:.05}
+#svg .e.on{opacity:1;stroke-width:2.4}
+#svg .e.on.in{stroke:var(--acc)}
+#svg .e.on.out{stroke:var(--f-hardware)}
+#svg .n.sel circle,#svg .n.sel rect,#svg .n.sel path{stroke:var(--ink);stroke-width:3}
+#svg .n.hit text{font-weight:700;fill:var(--acc)}
+@media(max-width:900px){#tl{grid-template-columns:minmax(0,1fr)}#sc{--lw:100px;max-height:70vh}#lanes div:not(.open) span{display:none}}
+</style>
+<section id="v-timeline" data-view>
+  <div class="bar">
+    <div class="fam" id="fams" aria-label="Families"></div>
+    <label>Search <input type="search" id="q" placeholder="label, actor…"></label>
+    <label>Zoom <input type="range" id="zoom" min="0.6" max="2.5" step="0.1" value="1"></label>
+    <div class="legend" id="legend"></div>
+  </div>
+  <div id="tl">
+    <div>
+      <div id="story-card" hidden></div>
+      <div id="sc"><div id="inner"><div id="axrow"><div id="corner">Lanes · click to expand</div><svg id="ax" aria-hidden="true"></svg></div><div id="body"><div id="lanes"></div><div id="plane"><svg id="svg" role="img" aria-label="Timeline of inference lineages"></svg><div id="cards"></div></div></div></div></div>
+    </div>
+    <aside id="detail" aria-live="polite"></aside>
+  </div>
+</section>
+
+<style>
+#detail{border-left:1px solid var(--line);padding:16px 18px;max-height:calc(78vh + 0px);overflow:auto;font-size:15px}
+#detail h2{font-size:24px;margin:4px 0 6px}
+#detail h3{font-size:15px;margin:16px 0 6px;color:var(--mute)}
+#detail ul{padding-left:18px;margin:4px 0}
+#detail li{margin:2px 0}
+#detail .meta{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.st-confirmed{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.st-estimated{border-style:dashed}
+.st-expected{border-color:var(--acc);color:var(--acc)}
+.st-speculative{border-color:var(--mute);color:var(--mute);border-style:dotted}
+.claim{background:var(--zone);border-radius:6px;padding:6px 10px;margin:4px 0;font-size:14px}
+.claim .chip{margin-left:6px;font-size:12px}
+.b-vendor{border-color:var(--warn);color:var(--warn)}
+.b-authors{border-color:var(--f-perception);color:var(--f-perception)}
+.caveat{border-left:3px solid var(--hot);padding:4px 10px;margin:8px 0;font-size:14px}
+.linkbtn{border:0;background:none;color:var(--acc);padding:0;min-height:0;text-align:left;text-decoration:underline;cursor:pointer;font-size:inherit}
+.p-open{border-color:var(--acc);color:var(--acc)}.p-confirmed{background:var(--ok);color:#fff;border-color:var(--ok)}.p-refuted{background:var(--hot);color:#fff;border-color:var(--hot)}.p-partial{background:var(--warn);color:#fff;border-color:var(--warn)}.p-withdrawn{color:var(--mute);text-decoration:line-through}
+@media(max-width:900px){#detail{border-left:0;border-top:1px solid var(--line);max-height:none}}
+#story-card{position:sticky;top:0;z-index:2;background:var(--strip);color:#fff;padding:14px clamp(16px,3vw,24px)}
+#story-card h2{font-size:24px}
+#story-card p{margin:6px 0 10px;max-width:75ch}
+#story-card .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#story-card button{background:transparent;color:#fff;border-color:#fff8}
+#story-card .dots{display:flex;gap:6px;margin-left:auto}
+#story-card .dots i{width:10px;height:10px;border-radius:50%;background:#fff5;display:block}
+#story-card .dots i.on{background:#fff}
+#story-card progress{width:100%;height:3px;display:block;margin-top:10px;accent-color:#fff}
+</style>
+
+<style>
+.pad{padding:24px clamp(16px,3vw,32px);max-width:1240px}
+.score{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:16px 0}
+.score div{background:var(--zone);border-radius:8px;padding:12px 14px}
+.score b{display:block;font:600 36px/1 "Space Grotesk",sans-serif}
+.score span{font-size:14px;color:var(--mute)}
+.rate{font-size:15px;color:var(--mute);margin:0 0 8px}
+#hist{display:flex;align-items:flex-end;gap:4px;height:120px;border-bottom:1px solid var(--line);margin:8px 0 4px;padding-top:8px}
+#hist .col{flex:1;display:flex;flex-direction:column-reverse;gap:1px;align-items:stretch;min-width:14px}
+#hist .col i{display:block;height:18px;border-radius:2px}
+.hist-x{display:flex;gap:4px;font-size:12px;color:var(--mute)}.hist-x span{flex:1;text-align:center;min-width:14px}
+.pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px}
+.pc{border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.pc h3{font-size:17px;line-height:1.3}
+.pc .m{font-size:13px;color:var(--mute);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pc ol{padding-left:20px;margin:4px 0;font-size:14px}
+.pc li{margin:3px 0}
+.met-t::marker{content:"✓ ";color:var(--ok)}.met-f::marker{content:"✗ ";color:var(--hot)}.met-n::marker{content:"○ ";color:var(--mute)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+<section id="v-predictions" data-view hidden>
+  <div class="pad">
+    <h2 style="font-size:36px">Prediction ledger</h2>
+    <p class="rate" id="p-sub"></p>
+    <div class="score" id="score"></div>
+    <h3>Resolutions over time</h3>
+    <div id="hist"></div><div class="hist-x" id="histx"></div>
+    <p class="rate" id="hist-note"></p>
+    <div class="filters" id="pfilt"></div>
+    <div class="pcards" id="pcards"></div>
+  </div>
+</section>
+
+<style>
+.forms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-top:16px}
+.forms details{border:1px solid var(--line);border-radius:8px;padding:12px 16px}
+.forms summary{font:600 18px "Space Grotesk",sans-serif;cursor:pointer;min-height:32px}
+.f{display:grid;gap:8px;margin-top:10px}
+.f label{display:grid;gap:3px;font-size:14px;color:var(--mute)}
+.f input,.f select,.f textarea{min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.f textarea{min-height:70px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.msg{font-size:14px;min-height:20px}.msg.err{color:var(--hot)}.msg.ok{color:var(--ok)}
+#staged{font-size:14px}#staged li{margin:4px 0}
+.exp{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+</style>
+<section id="v-add" data-view hidden>
+  <div class="pad">
+    <h2 style="font-size:36px">Add &amp; export</h2>
+    <p style="max-width:75ch">Changes are staged here and drawn on the timeline at once. Nothing is saved to the site: export the updated JSON and commit it (the repo's check script rejects edits to frozen predictions and deleted ids). Drafts stay in this browser until you clear them.</p>
+    <div class="exp"><button class="pri" id="x-dl">Download JSON</button><button id="x-copy">Copy JSON</button><button id="x-clear">Discard staged changes</button><label class="chip" style="display:inline-flex;align-items:center;gap:6px;min-height:40px">Load a JSON file <input type="file" id="x-load" accept=".json,application/json" style="font-size:13px;width:180px"></label></div>
+    <p class="msg" id="x-msg"></p>
+    <h3>Staged (<span id="st-n">0</span>)</h3><ul id="staged"></ul>
+    <div class="forms" id="forms"></div>
+  </div>
+</section>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^https:\/\//.test(u||'')?u:null;
+const today=(()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`})();
+const KEY='inference-timeline-staged-v1';
+let BASE=null,D=null,staged=[],sel=null,beat=-1,playT=null,famOn={},Z=1;
+
+// ---------- data ----------
+const clone=o=>JSON.parse(JSON.stringify(o));
+function rebuild(){D=clone(BASE);for(const op of staged)applyOp(D,op);index();}
+let N,E,L,F,S,P;
+function index(){N=new Map(D.nodes.map(n=>[n.id,n]));E=D.edges;L=new Map(D.lanes.map(l=>[l.id,l]));F=new Map(D.families.map(f=>[f.id,f]));S=new Map(D.sources.map(s=>[s.id,s]));P=new Map((D.predictions||[]).map(p=>[p.id,p]));}
+function applyOp(d,op){
+  const v=op.value;
+  if(op.op==='node')d.nodes.push(v);
+  else if(op.op==='edge')d.edges.push(v);
+  else if(op.op==='lane'){d.lanes.push(v);if(op.family&&!d.families.some(f=>f.id===op.family.id))d.families.push(op.family)}
+  else if(op.op==='source')d.sources.push(v);
+  else if(op.op==='prediction')(d.predictions||(d.predictions=[])).push(v);
+  else if(op.op==='resolve'){const p=d.predictions.find(x=>x.id===v.id);if(p){p.status=v.status;p.resolved_on=v.resolved_on;p.resolution_note=v.resolution_note;p.evidence=[...new Set([...(p.evidence||[]),...v.evidence])];p.criteria.forEach(c=>{if(c.id in v.met)c.met=v.met[c.id]})}}
+  else if(op.op==='correct'){const n=d.nodes.find(x=>x.id===v.id);if(n){(n.corrections||(n.corrections=[])).push({on:v.on,field:v.field,was:n[v.field]??null,now:v.now,source:v.source,...(v.note?{note:v.note}:{})});n[v.field]=v.now;n.verified_on=v.on}}
+  else if(op.op==='time'){Object.assign(d.time,v)}
+}
+const opLabel=op=>({node:'Node',edge:'Edge',lane:'Lane',source:'Source',prediction:'Prediction',resolve:'Resolve',correct:'Correction',time:'Time range'}[op.op])+': '+(op.value.id||op.value.label||JSON.stringify(op.value));
+
+// ---------- time scale ----------
+function frac(s,mid=true){ // partial date -> fractional year
+  if(!s)return null;let m=/^(\d{4})(?:-(?:(\d{2})(?:-(\d{2}))?|Q([1-4])))?$/.exec(s);if(!m)return null;
+  const y=+m[1];if(m[4])return y+((+m[4]-1)*3+1.5)/12;if(!m[2])return y+(mid?.5:0);if(!m[3])return y+(+m[2]-1+(mid?.5:0))/12;return y+(+m[2]-1+(+m[3]-1)/31)/12;}
+let segs=[],t0,t1;
+function buildScale(){
+  const h=(D.time.scale_hint||[{from:D.time.start,to:D.time.horizon,units_per_year:200}]).map(s=>({a:frac(s.from,false),b:frac(s.to,false),r:s.units_per_year}));
+  const dates=D.nodes.flatMap(n=>[frac(n.board_date||n.date),frac(n.window?.from,false),frac(n.window?.to,false)]).filter(x=>x!=null);
+  t0=Math.floor(Math.min(frac(D.time.start,false),...dates));t1=Math.ceil(Math.max(frac(D.time.horizon,false)+1/12,...dates)+.01);
+  segs=[];let x=0,t=t0;const rate=tt=>(h.find(s=>tt>=s.a&&tt<s.b)||(tt<h[0].a?h[0]:h[h.length-1])).r;
+  const cuts=[...new Set([t0,...h.flatMap(s=>[s.a,s.b]),t1])].filter(c=>c>=t0&&c<=t1).sort((a,b)=>a-b);
+  for(let i=0;i<cuts.length-1;i++){const a=cuts[i],b=cuts[i+1],r=rate((a+b)/2);segs.push({a,b,r,x});x+=(b-a)*r;}
+}
+const X=t=>{const s=segs.find(s=>t>=s.a&&t<=s.b)||(t<t0?segs[0]:segs[segs.length-1]);return (s.x+(t-s.a)*s.r)*Z+LPAD};
+const LPAD=24;
+const placeT=n=>frac((n.date_status==='speculative'||n.date_precision==='unknown'||n.date_precision==='window'||!n.date)&&n.board_date?n.board_date:n.date)??frac(n.board_date);
+
+// ---------- layout ----------
+const ROW=22,LANEPAD=10,AXH=46,MINH=60;let pos=new Map(),laneY=new Map();
+const openLanes=new Set(),CW=224,CH=112,CG=10;
+function layout(){
+  pos.clear();laneY.clear();let y=0;
+  const half=Math.round(($('#sc').clientHeight||600)*.5);
+  const lanes=[...D.lanes].sort((a,b)=>a.order-b.order).filter(l=>famOn[l.family]!==false);
+  for(const l of lanes){
+    const open=openLanes.has(l.id);
+    const ns=D.nodes.filter(n=>n.lane===l.id).map(n=>({n,x:X(placeT(n)??t0)})).sort((a,b)=>a.x-b.x);
+    const ends=[];
+    for(const o of ns){const w=open?CW+CG:8+Math.min(o.n.label.length,34)*6.4;let r=ends.findIndex(e=>e<o.x-(open?0:8));if(r<0){r=ends.length;ends.push(0)}ends[r]=o.x+w;o.r=r}
+    const rows=Math.max(1,ends.length),rh=open?CH+CG:ROW;
+    const h=open?Math.max(half,rows*rh+CG*2):Math.max(MINH,rows*ROW+LANEPAD*2);
+    const top=open?y+CG:y+(h-rows*ROW)/2;
+    for(const o of ns)pos.set(o.n.id,open?{x:o.x,y:top+o.r*rh+12,card:true}:{x:o.x,y:top+o.r*ROW+ROW/2});
+    laneY.set(l.id,{y,h,open});y+=h;
+  }
+  return y;
+}
+const famColor=f=>`var(--f-${f})`;
+function shape(n,c){
+  const st=n.date_status,k=n.kind;
+  if(k==='open_slot')return `<rect x="-7" y="-7" width="14" height="14" rx="2" fill="none" stroke="${c}" stroke-width="1.6" stroke-dasharray="3 2"/>`;
+  if(k==='adjacent_possible')return `<path d="M0-8L8 0 0 8-8 0Z" fill="var(--bg)" stroke="${c}" stroke-width="1.6" stroke-dasharray="3 2"/>`;
+  if(st==='expected')return `<circle r="6" fill="var(--bg)" stroke="${c}" stroke-width="2"/>`;
+  if(st==='estimated')return `<circle r="6" fill="var(--bg)" stroke="${c}" stroke-width="2" stroke-dasharray="2 2"/><circle r="2.5" fill="${c}"/>`;
+  if(k==='event')return `<rect x="-5.5" y="-5.5" width="11" height="11" fill="${c}" transform="rotate(45)"/>`;
+  if(k==='critique')return `<circle r="6" fill="var(--hot)"/>`;
+  return `<circle r="6" fill="${c}"/>`;
+}
+function legend(){
+  const it=[['Confirmed date','<circle cx="8" cy="8" r="6" fill="var(--ink)"/>'],['Estimated','<circle cx="8" cy="8" r="6" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="2 2"/><circle cx="8" cy="8" r="2.5" fill="var(--ink)"/>'],['Announced, not shipped','<circle cx="8" cy="8" r="6" fill="none" stroke="var(--ink)" stroke-width="2"/>'],['Event','<rect x="3" y="3" width="10" height="10" transform="rotate(45 8 8)" fill="var(--ink)"/>'],['Adjacent possible (placeholder, not a forecast)','<path d="M8 0L16 8 8 16 0 8Z" fill="none" stroke="var(--ink)" stroke-dasharray="3 2"/>'],['Open slot','<rect x="1" y="1" width="14" height="14" fill="none" stroke="var(--ink)" stroke-dasharray="3 2"/>']];
+  $('#legend').innerHTML=it.map(([t,s])=>`<span><svg width="16" height="16" aria-hidden="true">${s}</svg> ${t}</span>`).join('');
+}
+function draw(){
+  buildScale();const H=layout();const W=X(t1)+40;const svg=$('#svg');
+  svg.setAttribute('width',W);svg.setAttribute('height',H+8);
+  const nowX=X(frac(D.time.now||today)),horX=X(t1);
+  let g=`<defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="var(--zone)"/><line x1="0" y1="0" x2="0" y2="8" stroke="var(--line)" stroke-width="3"/></pattern>
+  ${['in','out','r','m'].map(k=>`<marker id="ar-${k}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4 0 8z" fill="${k==='in'?'var(--acc)':k==='out'?'var(--f-hardware)':k==='r'?'var(--ok)':'var(--mute)'}"/></marker>`).join('')}</defs>`;
+  g+=`<rect class="front" x="${nowX}" y="0" width="${horX-nowX}" height="${H}"/>`;
+  // family bands
+  let prevF=null,alt=false;
+  for(const l of [...D.lanes].sort((a,b)=>a.order-b.order)){const ly=laneY.get(l.id);if(!ly)continue;if(l.family!==prevF){alt=!alt;prevF=l.family}
+    if(alt)g+=`<rect class="fam-band" x="0" y="${ly.y}" width="${nowX}" height="${ly.h}" opacity=".5"/>`;g+=`<line class="lane-sep" x1="0" x2="${W}" y1="${ly.y}" y2="${ly.y}"/>`}
+  // grid in main svg, labels in sticky axis svg
+  let a=`<line x1="0" x2="${W}" y1="${AXH-1}" y2="${AXH-1}" stroke="var(--line)"/>`;g+='<g class="axis">';
+  for(let y=t0;y<=t1;y++){const x=X(y);g+=`<line class="grid" x1="${x}" x2="${x}" y1="0" y2="${H}"/>`;a+=`<line x1="${x}" x2="${x}" y1="${AXH-10}" y2="${AXH}" stroke="var(--mute)"/><text x="${x+4}" y="${AXH-8}">${y}</text>`;
+    const sg=segs.find(s=>y+.01>=s.a&&y+.01<s.b);if(sg&&sg.r*Z>=300)for(const q of[.25,.5,.75]){const qx=X(y+q);g+=`<line class="grid" x1="${qx}" x2="${qx}" y1="0" y2="${H}" opacity=".4"/>`;a+=`<text x="${qx+3}" y="${AXH-8}" font-size="10">Q${q*4+1}</text>`}}
+  g+='</g>';
+  a+=`<line x1="${nowX}" x2="${nowX}" y1="0" y2="${AXH}" stroke="var(--hot)" stroke-width="2"/><text class="now" x="${nowX+4}" y="12" font-size="11">Today ${esc(D.time.now||today)}</text><text x="${nowX+4}" y="24" font-size="10">Frontier: placeholders, not forecasts →</text>`;
+  const ax=$('#ax');ax.setAttribute('width',W);ax.setAttribute('height',AXH);ax.innerHTML=a;
+  // windows for speculative nodes
+  for(const n of D.nodes){const p=pos.get(n.id);if(!p||!n.window)continue;const a=X(frac(n.window.from,false)),b=X(frac(n.window.to,false)+1/12);g+=`<rect class="win" data-n="${esc(n.id)}" x="${a}" y="${p.y-3}" width="${b-a}" height="6" rx="3" fill="${famColor(L.get(n.lane)?.family)}"/>`}
+  // edges
+  for(const e of E){const a=pos.get(e.from),b=pos.get(e.to);if(!a||!b)continue;const cross=N.get(e.from).lane!==N.get(e.to).lane;
+    const dx=Math.max(30,Math.abs(b.x-a.x)/2);const d=`M${a.x+7},${a.y}C${a.x+dx},${a.y} ${b.x-dx},${b.y} ${b.x-8},${b.y}`;
+    g+=`<path class="e t-${esc(e.type)}${cross?' x':''}" data-e="${esc(e.id)}" data-f="${esc(e.from)}" data-t="${esc(e.to)}" d="${d}" marker-end="url(#ar-${e.type==='realizes'?'r':'m'})"><title>${esc(e.type.replace('_',' '))}${e.note?': '+esc(e.note):''}</title></path>`}
+  // nodes
+  for(const n of D.nodes){const p=pos.get(n.id);if(!p)continue;const c=famColor(L.get(n.lane)?.family);
+    g+=`<g class="n" tabindex="0" role="button" data-n="${esc(n.id)}" transform="translate(${p.x},${p.y})" aria-label="${esc(n.label)}">${shape(n,c)}${p.card?'':`<text x="11" y="4"${n.date_status==='speculative'?' font-style="italic"':''}>${esc(n.label.length>36?n.label.slice(0,34)+'…':n.label)}</text>`}</g>`}
+  g+=`<g class="now"><line x1="${nowX}" x2="${nowX}" y1="0" y2="${H}"/></g>`;
+  svg.innerHTML=g;
+  $('#lanes').style.height=(H+8)+'px';
+  $('#lanes').innerHTML=[...D.lanes].sort((a,b)=>a.order-b.order).filter(l=>laneY.get(l.id)).map(l=>{const ly=laneY.get(l.id);const ns=D.nodes.filter(n=>n.lane===l.id);const f=F.get(l.family);
+    return `<div role="button" tabindex="0" aria-expanded="${ly.open}" data-lane="${esc(l.id)}" class="${ly.open?'open':''}" style="top:${ly.y}px;height:${ly.h}px;border-left:4px solid ${famColor(l.family)}"><b>${esc(l.name)}</b><span>${esc(l.question||'')}</span>${ly.open?`<em>${esc(f?.name||'')}: ${esc(f?.question||'')}</em><em>${ns.length} nodes, ${ns.filter(n=>n.kind==='paper').length} papers, ${ns.filter(n=>['adjacent_possible','open_slot','expected'].includes(n.kind)).length} frontier. Click to collapse.</em>`:''}</div>`}).join('');
+  $('#cards').innerHTML=D.nodes.filter(n=>pos.get(n.id)?.card).map(n=>{const p=pos.get(n.id),fam=L.get(n.lane)?.family;
+    return `<div class="card${n.date_status==='speculative'?' spec':''}" data-card="${esc(n.id)}" style="left:${p.x+12}px;top:${p.y-10}px;--c:${famColor(fam)}"><b>${esc(n.label)}</b><i>${esc(n.date||n.board_date||'undated')} · ${esc(n.date_status)}${n.actors?.length?' · '+esc(n.actors.slice(0,2).join(', ')):''}</i><p>${esc(n.summary)}</p></div>`}).join('');
+  highlight();
+}
+
+function toggleLane(id){openLanes.has(id)?openLanes.delete(id):openLanes.add(id);draw();const ly=laneY.get(id),sc=$('#sc');if(ly&&ly.open)sc.scrollTo({top:Math.max(0,ly.y-8)});$(`#lanes [data-lane="${CSS.escape(id)}"]`)?.focus({preventScroll:true})}
+// ---------- highlighting ----------
+function closure(id,dir){const seen=new Set(),q=[id];while(q.length){const c=q.shift();for(const e of E){const [a,b]=dir==='in'?[e.to,e.from]:[e.from,e.to];if(a===c&&!seen.has(b)&&b!==id){seen.add(b);q.push(b)}}}return seen}
+function highlight(){
+  const tl=$('#tl');$$('#svg .on,#svg .sel,#svg .in,#svg .out').forEach(el=>el.classList.remove('on','sel','in','out'));
+  let onN=null,onE=null;
+  if(beat>=0&&D.story?.[beat]){const b=D.story[beat];onN=new Set(b.focus_nodes);onE=new Set(b.focus_edges||[]);for(const e of E)if(onN.has(e.from)&&onN.has(e.to))onE.add(e.id);if(sel)onN.add(sel);}
+  if(sel){const anc=closure(sel,'in'),des=closure(sel,'out');onN=onN||new Set();onE=onE||new Set();onN.add(sel);anc.forEach(x=>onN.add(x));des.forEach(x=>onN.add(x));
+    for(const e of E){if((anc.has(e.from)||e.from===sel)&&(anc.has(e.to)||e.to===sel)&&(e.to===sel||anc.has(e.to))){onE.add(e.id);$(`#svg [data-e="${CSS.escape(e.id)}"]`)?.classList.add('in')}
+      if((des.has(e.to)||e.to===sel)&&(e.from===sel||des.has(e.from))){onE.add(e.id);$(`#svg [data-e="${CSS.escape(e.id)}"]`)?.classList.add('out')}}}
+  tl.classList.toggle('dim',!!onN);
+  if(onN){onN.forEach(id=>$(`#svg .n[data-n="${CSS.escape(id)}"]`)?.classList.add('on'));onE.forEach(id=>$(`#svg [data-e="${CSS.escape(id)}"]`)?.classList.add('on'))}
+  if(sel)$(`#svg .n[data-n="${CSS.escape(sel)}"]`)?.classList.add('sel');
+  $$('.card').forEach(c=>{c.classList.toggle('on',!!onN&&onN.has(c.dataset.card));c.classList.toggle('sel',c.dataset.card===sel)});
+  const q=$('#q').value.trim().toLowerCase();$$('#svg .n').forEach(el=>{const n=N.get(el.dataset.n);el.classList.toggle('hit',!!q&&(n.label+' '+(n.actors||[]).join(' ')+' '+n.summary).toLowerCase().includes(q))});
+}
+// ---------- detail ----------
+const fmtDate=n=>{const d=n.date||'no date';return `${esc(d)}${n.date_precision&&n.date_precision!=='day'?` <span class="chip">${esc(n.date_precision)}</span>`:''}`};
+const basisCls=b=>/vendor/.test(b||'')?'b-vendor':/author/.test(b||'')?'b-authors':'';
+const nodeBtn=id=>{const n=N.get(id);return n?`<button class="linkbtn" data-go="${esc(id)}">${esc(n.label)}</button>`:esc(id)};
+const srcLink=id=>{const s=S.get(id);if(!s)return esc(id);const u=safeUrl(s.url);return u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(s.title)}</a> <span style="color:var(--mute)">${esc(s.publisher||'')}${s.date?' · '+esc(s.date):''}</span>`:esc(s.title)};
+function detail(){
+  const el=$('#detail');
+  if(!sel){el.innerHTML=`<h2>Pick a node</h2><p>Click any point to see what it built on (blue) and what built on it (orange). Lines run from influence to descendant.</p><p style="color:var(--mute);font-size:14px">${D.nodes.length} nodes · ${E.length} edges · ${(D.predictions||[]).length} predictions · data as of ${esc(D.meta.as_of)}</p><p style="font-size:14px;color:var(--mute)">${esc((D.meta.notes||[]).find(x=>/decode at small batch/.test(x))||'')}</p>`;return}
+  const n=N.get(sel),l=L.get(n.lane),f=F.get(l?.family);
+  const inc=E.filter(e=>e.to===sel),out=E.filter(e=>e.from===sel);
+  const rel=(arr,k)=>arr.length?`<ul>${arr.map(e=>`<li>${nodeBtn(e[k])} <span class="chip">${esc(e.type.replace('_',' '))}</span>${e.note?` <span style="color:var(--mute)">${esc(e.note)}</span>`:''}</li>`).join('')}</ul>`:'<p style="color:var(--mute);margin:0">None recorded</p>';
+  const preds=(D.predictions||[]).filter(p=>p.nodes.includes(sel));
+  el.innerHTML=`<span class="chip" style="border-color:${famColor(l?.family)};color:${famColor(l?.family)}">${esc(f?.name||'')} · ${esc(l?.name||'')}</span>
+  <h2>${esc(n.label)}</h2>
+  <div class="meta">${fmtDate(n)} <span class="chip st-${esc(n.date_status)}">${esc(n.date_status)}</span> <span class="chip">${esc((D.vocab?.kind?.[n.kind])||n.kind)}</span>${n.verified_on?`<span class="chip" title="Rechecked against sources">checked ${esc(n.verified_on)}</span>`:`<span class="chip st-estimated">not rechecked</span>`}</div>
+  ${n.actors?.length?`<div style="font-size:14px;color:var(--mute)">${n.actors.map(esc).join(', ')}</div>`:''}
+  <p>${esc(n.summary)}</p>
+  ${n.why_now&&n.why_now!==n.summary?`<p><b>Why now:</b> ${esc(n.why_now)}</p>`:''}
+  ${n.catch?`<div class="caveat"><b>Catch:</b> ${esc(n.catch)}</div>`:''}
+  ${n.caveat?`<div class="caveat">${esc(n.caveat)}${(n.caveat_sources||[]).map(s=>'<br>'+srcLink(s)).join('')}</div>`:''}
+  ${n.window?`<p style="font-size:14px;color:var(--mute)">Window ${esc(n.window.from)} to ${esc(n.window.to)}. Its position is a placeholder, not a forecast.</p>`:''}
+  ${n.metrics?.length?`<h3>Metrics</h3>${n.metrics.map(m=>`<div class="claim">${esc(m.name)}: <b>${esc(m.value)}${m.unit?' '+esc(m.unit):''}</b><span class="chip ${basisCls(m.basis)}">${esc(m.basis||'unlabelled')}</span></div>`).join('')}`:''}
+  ${preds.length?`<h3>Predictions</h3>${preds.map(p=>`<div class="claim"><span class="chip p-${esc(p.status)}">${esc(p.status)}</span> ${esc(p.claim)} <span style="color:var(--mute)">check by ${esc(p.check_by)}</span></div>`).join('')}`:''}
+  <h3>Influences (${inc.length})</h3>${rel(inc,'from')}
+  <h3>Descendants (${out.length})</h3>${rel(out,'to')}
+  ${n.corrections?.length?`<h3>Corrections</h3><ul style="font-size:14px">${n.corrections.map(c=>`<li>${esc(c.on)}: ${esc(c.field)} was <code>${esc(JSON.stringify(c.was))}</code>${c.note?' · '+esc(c.note):''}</li>`).join('')}</ul>`:''}
+  <h3>Sources</h3>${n.sources?.length?`<ul style="font-size:14px">${n.sources.map(s=>`<li>${srcLink(s)}</li>`).join('')}</ul>`:'<p class="caveat">No source yet.</p>'}
+  <p style="font-size:12px;color:var(--mute)">id: <code>${esc(n.id)}</code></p>`;
+}
+function select(id,scroll){sel=id;highlight();detail();if(scroll&&id){const p=pos.get(id);if(p){const sc=$('#sc');sc.scrollTo({left:Math.max(0,p.x-(sc.clientWidth-$('#lanes').offsetWidth)/2),top:Math.max(0,p.y-sc.clientHeight/2)})}}}
+
+// ---------- story ----------
+function showBeat(i){
+  const st=D.story||[];if(!st.length)return;beat=Math.max(0,Math.min(st.length-1,i));const b=st[beat];sel=null;
+  const card=$('#story-card');card.hidden=false;
+  card.innerHTML=`<div class="ctl"><span style="font-size:13px;opacity:.85">${beat+1} of ${st.length} · ${esc(b.window.from)} to ${esc(b.window.to)}</span><div class="dots">${st.map((_,k)=>`<i class="${k===beat?'on':''}"></i>`).join('')}</div></div><h2>${esc(b.title)}</h2><p>${esc(b.narration||'')}</p><div class="ctl"><button id="s-prev" ${beat?'':'disabled'}>Previous</button><button id="s-next">${beat<st.length-1?'Next':'Back to start'}</button><button id="s-play">${playT?'Pause':'Play'}</button><button id="s-exit">Exit story</button></div>${playT?'<progress id="s-prog" max="100" value="0"></progress>':''}`;
+  const a=X(frac(b.window.from,false)),z=X(frac(b.window.to,false)+1/12),sc=$('#sc');
+  sc.scrollTo({left:Math.max(0,(a+z)/2-(sc.clientWidth-$('#lanes').offsetWidth)/2),top:0});
+  highlight();detail();if(location.hash!==`#story-${beat+1}`)history.replaceState(null,'',`#story-${beat+1}`);
+  if(playT)tickPlay();
+}
+let playStart=0;
+function tickPlay(){clearTimeout(playT);const dur=(D.story[beat].duration_s||12)*1000;playStart=performance.now();
+  const step=()=>{const p=$('#s-prog');if(!p||!playT)return;const k=(performance.now()-playStart)/dur;p.value=Math.min(100,k*100);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step);
+  playT=setTimeout(()=>{if(beat<D.story.length-1)showBeat(beat+1);else{playT=null;showBeat(beat)}},dur);}
+function exitStory(){beat=-1;clearTimeout(playT);playT=null;$('#story-card').hidden=true;highlight();detail();location.hash='timeline'}
+window.inferenceTimeline={beats:()=>(D.story||[]).length,goToBeat:i=>showBeat(i),data:()=>D}; // hook for headless video capture
+
+// ---------- predictions ----------
+let pf='all';
+function preds(){
+  const ps=D.predictions||[];const c=s=>ps.filter(p=>p.status===s).length;
+  const res=ps.filter(p=>['confirmed','refuted','partial'].includes(p.status));
+  $('#p-sub').textContent=`${ps.length} falsifiable claims, each tied to frontier nodes. Claims and criteria are frozen once committed; no probabilities are shown unless an authoritative source supplies one.`;
+  $('#score').innerHTML=[['open','Open'],['confirmed','Confirmed'],['partial','Partial'],['refuted','Refuted'],['withdrawn','Withdrawn']].map(([k,t])=>`<div><b style="color:${{confirmed:'var(--ok)',refuted:'var(--hot)',partial:'var(--warn)',open:'var(--acc)'}[k]||'var(--mute)'}">${c(k)}</b><span>${t}</span></div>`).join('')+`<div><b>${res.length?Math.round(100*(c('confirmed')+.5*c('partial'))/res.length)+'%':'–'}</b><span>Hit rate (partial = ½)</span></div>`;
+  // histogram by quarter, from first made_on to last check_by
+  const qk=s=>{const [y,m]=s.split('-');return `${y}-Q${Math.ceil(+m/3)}`};
+  const first=ps.reduce((a,p)=>p.made_on<a?p.made_on:a,today),last=ps.reduce((a,p)=>p.check_by>a?p.check_by:a,today);
+  const qs=[];let [y,q]=[+first.slice(0,4),Math.ceil(+first.slice(5,7)/3)];const [ly,lq]=[+last.slice(0,4),Math.ceil(+last.slice(5,7)/3)];
+  while(y<ly||(y===ly&&q<=lq)){qs.push(`${y}-Q${q}`);q++;if(q>4){q=1;y++}}
+  const col={confirmed:'var(--ok)',partial:'var(--warn)',refuted:'var(--hot)',withdrawn:'var(--mute)'};
+  $('#hist').innerHTML=qs.map(k=>{const r=ps.filter(p=>p.resolved_on&&qk(p.resolved_on)===k);const due=ps.filter(p=>qk(p.check_by)===k&&p.status==='open').length;
+    return `<div class="col" title="${k}: ${r.length} resolved, ${due} open and due">${r.map(p=>`<i style="background:${col[p.status]}"></i>`).join('')}${due?`<i style="background:none;border:1.5px dashed var(--acc)" title="${due} due"></i>`.repeat(due):''}</div>`}).join('');
+  $('#histx').innerHTML=qs.map((k,i)=>`<span>${i%4===0||qs.length<9?esc(k):''}</span>`).join('');
+  const nextDue=ps.filter(p=>p.status==='open').map(p=>p.check_by).sort()[0];
+  $('#hist-note').textContent=res.length?'Filled blocks are resolved predictions; dashed blocks are open predictions due that quarter.':`Nothing resolved yet. Dashed blocks are open predictions due that quarter${nextDue?`; the first check-by date is ${nextDue}`:''}.`;
+  $('#pfilt').innerHTML=['all','open','confirmed','partial','refuted','withdrawn'].map(s=>`<button aria-pressed="${pf===s}" data-pf="${s}">${s[0].toUpperCase()+s.slice(1)}</button>`).join('');
+  $('#pcards').innerHTML=ps.filter(p=>pf==='all'||p.status===pf).map(p=>{const days=Math.round((new Date(p.check_by+'T12:00')-new Date(today+'T12:00'))/864e5);
+    return `<article class="pc"><div class="m"><span class="chip p-${esc(p.status)}">${esc(p.status)}</span><span>check by ${esc(p.check_by)}${p.status==='open'?` · ${days>=0?days+' days left':'overdue by '+(-days)+' days'}`:''}</span></div>
+    <h3>${esc(p.claim)}</h3>
+    <ol>${p.criteria.map(c=>`<li class="met-${c.met===true?'t':c.met===false?'f':'n'}">${esc(c.text)}</li>`).join('')}</ol>
+    <div class="m">Nodes: ${p.nodes.map(nodeBtn).join(', ')}</div>
+    <div class="m">Made ${esc(p.made_on)} by ${esc(p.author)}${p.drafted_by?` (drafted with ${esc(p.drafted_by)})`:''}${p.supersedes?` · supersedes ${esc(p.supersedes)}`:''}</div>
+    ${p.likelihood?`<div class="m">Likelihood ${esc(p.likelihood.value)} per ${srcLink(p.likelihood.source)}</div>`:''}
+    ${p.resolution_note?`<div class="claim">Resolved ${esc(p.resolved_on)}: ${esc(p.resolution_note)}</div>`:''}
+    ${p.evidence?.length?`<div class="m">Evidence: ${p.evidence.map(srcLink).join('; ')}</div>`:''}
+    <div class="m"><code>${esc(p.id)}</code></div></article>`}).join('')||'<p>None with this status.</p>';
+}
+
+// ---------- add forms ----------
+const ID=/^[a-z0-9][a-z0-9.-]*$/,PD=/^\d{4}(-(\d{2}(-\d{2})?|Q[1-4]))?$/,DAY=/^\d{4}-\d{2}-\d{2}$/;
+const opts=(arr,f=x=>x)=>arr.map(x=>`<option value="${esc(f(x).v)}">${esc(f(x).t)}</option>`).join('');
+const enumOpts=a=>a.map(x=>`<option>${esc(x)}</option>`).join('');
+function forms(){
+  const lanes=[...D.lanes].sort((a,b)=>a.order-b.order),nodes=[...D.nodes].sort((a,b)=>a.label.localeCompare(b.label));
+  const nodeOpts=opts(nodes,n=>({v:n.id,t:`${n.label} (${n.id})`}));
+  const kinds=Object.keys(D.vocab?.kind||{paper:1}),ets=Object.keys(D.vocab?.edge_type||{builds_on:1});
+  const open=(D.predictions||[]).filter(p=>p.status==='open');
+  $('#forms').innerHTML=`
+  <details open><summary>Node</summary><form class="f" data-f="node">
+   <div class="row2"><label>id (kebab-case, permanent)<input name="id" required pattern="[a-z0-9][a-z0-9.\\-]*"></label><label>Label<input name="label" required maxlength="40"></label></div>
+   <div class="row2"><label>Lane<select name="lane">${opts(lanes,l=>({v:l.id,t:l.name}))}</select></label><label>Kind<select name="kind">${enumOpts(kinds)}</select></label></div>
+   <div class="row2"><label>Date (2026, 2026-05, 2026-05-18, 2026-Q4)<input name="date"></label><label>Precision<select name="date_precision">${enumOpts(['day','month','quarter','year','window','unknown'])}</select></label></div>
+   <div class="row2"><label>Status<select name="date_status">${enumOpts(['confirmed','estimated','expected','speculative'])}</select></label><label>Actors (comma-separated)<input name="actors"></label></div>
+   <label>Summary<textarea name="summary" required></textarea></label>
+   <div class="row2"><label>Source ids (comma-separated)<input name="sources" list="srcids"></label><label>Metric (name | value | unit | basis)<input name="metric" placeholder="throughput | 1000 | tokens/s | vendor claim"></label></div>
+   <label>Caveat<input name="caveat"></label>
+   <label>Influenced by (adds builds_on edges)<select name="from" multiple size="4">${nodeOpts}</select></label>
+   <button class="pri">Stage node</button><p class="msg"></p></form></details>
+  <details><summary>Edge</summary><form class="f" data-f="edge">
+   <label>From (influence)<select name="from">${nodeOpts}</select></label><label>To (descendant)<select name="to">${nodeOpts}</select></label>
+   <div class="row2"><label>Type<select name="type">${enumOpts(ets)}</select></label><label>Source ids<input name="sources" list="srcids"></label></div>
+   <label>Note<input name="note"></label><button class="pri">Stage edge</button><p class="msg"></p></form></details>
+  <details><summary>Source</summary><form class="f" data-f="source">
+   <div class="row2"><label>id<input name="id" required></label><label>Publisher<input name="publisher"></label></div>
+   <label>Title<input name="title" required></label><label>URL (https)<input name="url" type="url" required></label><label>Date<input name="date" placeholder="2026-12-15"></label>
+   <button class="pri">Stage source</button><p class="msg"></p></form></details>
+  <details><summary>Lane or family</summary><form class="f" data-f="lane">
+   <div class="row2"><label>Lane id<input name="id" required></label><label>Name<input name="name" required></label></div>
+   <label>Question<input name="question"></label>
+   <div class="row2"><label>Family<select name="family">${opts(D.families,f=>({v:f.id,t:f.name}))}<option value="__new">New family…</option></select></label><label>Order (decimals insert between)<input name="order" type="number" step="0.1" value="${Math.max(...D.lanes.map(l=>l.order))+1}"></label></div>
+   <div class="row2"><label>New family id<input name="fid"></label><label>New family name<input name="fname"></label></div>
+   <button class="pri">Stage lane</button><p class="msg"></p></form></details>
+  <details><summary>Resolve a prediction</summary><form class="f" data-f="resolve">
+   <label>Prediction<select name="id">${opts(open,p=>({v:p.id,t:p.id}))}</select></label>
+   <div id="r-crit"></div>
+   <div class="row2"><label>Status<select name="status">${enumOpts(['confirmed','partial','refuted','withdrawn'])}</select></label><label>Resolved on<input name="resolved_on" value="${today}"></label></div>
+   <label>Resolution note<textarea name="note" required></textarea></label><label>Evidence source ids<input name="evidence" list="srcids"></label>
+   <label>Realized by node (adds a realizes edge to each frontier node)<select name="realizer"><option value="">None</option>${nodeOpts}</select></label>
+   <button class="pri">Stage resolution</button><p class="msg"></p></form></details>
+  <details><summary>New prediction</summary><form class="f" data-f="prediction">
+   <div class="row2"><label>id<input name="id" required></label><label>Author<input name="author" value="Paul" required></label></div>
+   <label>Claim<textarea name="claim" required></textarea></label><label>Criteria (one per line, each falsifiable)<textarea name="criteria" required></textarea></label>
+   <div class="row2"><label>Check by<input name="check_by" placeholder="2028-12-31" required></label><label>Supersedes<select name="supersedes"><option value="">None</option>${opts(open,p=>({v:p.id,t:p.id}))}</select></label></div>
+   <label>Linked nodes<select name="nodes" multiple size="4" required>${nodeOpts}</select></label>
+   <button class="pri">Stage prediction</button><p class="msg"></p></form></details>
+  <details><summary>Correct a node</summary><form class="f" data-f="correct">
+   <label>Node<select name="id">${nodeOpts}</select></label>
+   <div class="row2"><label>Field<select name="field">${enumOpts(['date','date_precision','date_status','label','summary','caveat'])}</select></label><label>New value<input name="now" required></label></div>
+   <div class="row2"><label>Source id<input name="source" list="srcids" required></label><label>Note<input name="note"></label></div>
+   <button class="pri">Stage correction</button><p class="msg"></p></form></details>
+  <details><summary>Extend time range</summary><form class="f" data-f="time">
+   <div class="row2"><label>Start<input name="start" value="${esc(D.time.start)}"></label><label>Horizon<input name="horizon" value="${esc(D.time.horizon)}"></label></div>
+   <button class="pri">Stage</button><p class="msg"></p></form></details>
+  <datalist id="srcids">${D.sources.map(s=>`<option value="${esc(s.id)}">`).join('')}</datalist>`;
+  renderCrit();
+}
+function renderCrit(){const f=$('form[data-f=resolve]');if(!f)return;const p=P.get(f.id.value);$('#r-crit').innerHTML=p?p.criteria.map(c=>`<label>${esc(c.text)}<select name="met-${esc(c.id)}"><option value="">Not judged</option><option value="true">Met</option><option value="false">Not met</option></select></label>`).join(''):'<p class="msg">No open predictions.</p>'}
+const list=s=>(s||'').split(',').map(x=>x.trim()).filter(Boolean);
+function stage(kind,f){
+  const v=Object.fromEntries(new FormData(f)),msg=f.querySelector('.msg');const bad=t=>{msg.className='msg err';msg.textContent=t;return false};
+  const srcOk=ids=>ids.every(i=>S.has(i)||staged.some(o=>o.op==='source'&&o.value.id===i));
+  const ops=[];
+  if(kind==='node'){
+    if(!ID.test(v.id))return bad('id must be lower-case kebab-case.');if(N.has(v.id))return bad('That id exists. Ids are never reused.');
+    if(v.date&&!PD.test(v.date))return bad('Date must look like 2026, 2026-05, 2026-05-18 or 2026-Q4.');
+    const s=list(v.sources);if(!srcOk(s))return bad('Unknown source id: add the source first.');if(!s.length&&v.date_status!=='speculative'&&!['adjacent_possible','open_slot'].includes(v.kind))return bad('History needs at least one source.');
+    const n={id:v.id,lane:v.lane,label:v.label,date:v.date||null,date_precision:v.date_precision,date_status:v.date_status,kind:v.kind,actors:list(v.actors),summary:v.summary,metrics:[],sources:s,verified_on:today};
+    if(v.metric){const [name,val,unit,basis]=v.metric.split('|').map(x=>x.trim());if(!name||!val||!basis)return bad('Metric needs name | value | unit | basis.');n.metrics.push({name,value:isNaN(+val)?val:+val,unit:unit||null,basis})}
+    if(v.caveat)n.caveat=v.caveat;
+    if(n.date_status==='speculative'&&n.date&&!n.board_date){n.board_date=n.date}
+    ops.push({op:'node',value:n});
+    for(const o of f.from.selectedOptions)ops.push({op:'edge',value:{id:`${o.value}--builds_on--${v.id}`,from:o.value,to:v.id,type:'builds_on'}});
+  }else if(kind==='edge'){
+    if(v.from===v.to)return bad('An edge needs two different nodes.');const id=`${v.from}--${v.type}--${v.to}`;if(E.some(e=>e.id===id))return bad('That edge exists.');
+    const s=list(v.sources);if(!srcOk(s))return bad('Unknown source id.');const e={id,from:v.from,to:v.to,type:v.type};if(v.note)e.note=v.note;if(s.length)e.sources=s;ops.push({op:'edge',value:e});
+  }else if(kind==='source'){
+    if(S.has(v.id))return bad('That source id exists.');if(!safeUrl(v.url))return bad('Use an https URL.');ops.push({op:'source',value:{id:v.id,title:v.title,url:v.url,publisher:v.publisher||null,date:v.date||null}});
+  }else if(kind==='lane'){
+    if(!ID.test(v.id)||L.has(v.id))return bad('Lane id must be new and kebab-case.');let fam=v.family,family=null;
+    if(fam==='__new'){if(!ID.test(v.fid||'')||F.has(v.fid)||!v.fname)return bad('New family needs a new id and a name.');fam=v.fid;family={id:v.fid,name:v.fname}}
+    ops.push({op:'lane',value:{id:v.id,family:fam,name:v.name,question:v.question||'',order:+v.order,open_start:true,open_end:true},family});
+  }else if(kind==='resolve'){
+    const p=P.get(v.id);if(!p)return bad('Pick an open prediction.');if(!DAY.test(v.resolved_on))return bad('Resolved on must be YYYY-MM-DD.');
+    const ev=list(v.evidence);if(!srcOk(ev))return bad('Unknown evidence id.');if(v.status!=='withdrawn'&&!ev.length)return bad('Resolution needs evidence.');
+    const met={};for(const c of p.criteria){const x=v['met-'+c.id];if(x)met[c.id]=x==='true'}
+    if(v.status==='confirmed'&&p.criteria.some(c=>met[c.id]!==true))return bad('Confirmed means every criterion is met.');
+    ops.push({op:'resolve',value:{id:p.id,status:v.status,resolved_on:v.resolved_on,resolution_note:v.note,evidence:ev,met}});
+    if(v.realizer)for(const t of p.nodes.filter(id=>['adjacent_possible','open_slot'].includes(N.get(id)?.kind))){const id=`${v.realizer}--realizes--${t}`;if(!E.some(e=>e.id===id))ops.push({op:'edge',value:{id,from:v.realizer,to:t,type:'realizes',sources:ev}})}
+  }else if(kind==='prediction'){
+    if(!ID.test(v.id)||P.has(v.id))return bad('Prediction id must be new and kebab-case.');if(!DAY.test(v.check_by))return bad('Check by must be YYYY-MM-DD.');
+    const cr=v.criteria.split('\n').map(x=>x.trim()).filter(Boolean);if(!cr.length)return bad('Add at least one criterion.');const nodes=[...f.nodes.selectedOptions].map(o=>o.value);if(!nodes.length)return bad('Link at least one node.');
+    ops.push({op:'prediction',value:{id:v.id,claim:v.claim,made_on:today,author:v.author,nodes,criteria:cr.map((t,i)=>({id:'c'+(i+1),text:t,met:null})),check_by:v.check_by,status:'open',resolved_on:null,resolution_note:null,evidence:[],supersedes:v.supersedes||null,likelihood:null}});
+    if(v.supersedes)ops.push({op:'resolve',value:{id:v.supersedes,status:'withdrawn',resolved_on:today,resolution_note:`Superseded by ${v.id}`,evidence:[],met:{}}});
+  }else if(kind==='correct'){
+    if(!srcOk([v.source]))return bad('Unknown source id.');if(v.field==='date'&&!PD.test(v.now))return bad('Bad date.');ops.push({op:'correct',value:{id:v.id,field:v.field,now:v.now,source:v.source,note:v.note||undefined,on:today}});
+  }else if(kind==='time'){if(!PD.test(v.start)||!PD.test(v.horizon))return bad('Bad date.');ops.push({op:'time',value:{start:v.start,horizon:v.horizon}})}
+  staged.push(...ops);save();rebuild();renderAll();
+  const m=$(`form[data-f=${kind}] .msg`);if(m){m.className='msg ok';m.textContent=`Staged ${ops.length} change${ops.length>1?'s':''}.`}
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(staged))}catch{}}
+function stagedList(){$('#st-n').textContent=staged.length;$('#staged').innerHTML=staged.map((o,i)=>`<li>${esc(opLabel(o))} <button class="linkbtn" data-unstage="${i}">remove</button></li>`).join('')||'<li style="color:var(--mute)">Nothing staged.</li>'}
+const exportText=()=>JSON.stringify({...D,meta:{...D.meta,as_of:today}},null,2)+'\n';
+async function download(){const m=$('#x-msg');try{const dl=window.claude?await window.claude.use('downloads'):null;if(!dl)throw new Error('none');await dl.save({filename:'inference-timeline.json',data:exportText()});m.className='msg ok';m.textContent='Saved.'}catch(e){m.className='msg err';m.textContent='Download is not available here; use Copy JSON instead.'}}
+
+// ---------- views ----------
+function renderAll(){draw();detail();preds();forms();stagedList();}
+function route(){
+  const h=location.hash.slice(1)||'timeline';const sm=/^story-(\d+)$/.exec(h);const v=sm||h==='story'?'timeline':['timeline','predictions','add'].includes(h)?h:'timeline';
+  $$('[data-view]').forEach(s=>s.hidden=s.id!=='v-'+v);
+  const cur='#'+(sm||h==='story'?'story':v);$$('nav a').forEach(a=>a.getAttribute('href')===cur?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  if(sm||h==='story'){if(beat<0||sm&&+sm[1]-1!==beat)showBeat(sm?+sm[1]-1:0)}else if(beat>=0&&v==='timeline'){beat=-1;$('#story-card').hidden=true;highlight()}
+}
+
+// ---------- events ----------
+document.addEventListener('click',e=>{
+  const n=e.target.closest('#svg .n,.card');if(n){const id=n.dataset.n||n.dataset.card;select(sel===id?null:id);return}
+  const ln=e.target.closest('#lanes [data-lane]');if(ln){toggleLane(ln.dataset.lane);return}
+  const go=e.target.closest('[data-go]');if(go){const id=go.dataset.go;if($('#v-timeline').hidden){location.hash='timeline';setTimeout(()=>select(id,true),50)}else select(id,true);return}
+  if(e.target.closest('#svg')&&!e.target.closest('.n')){select(null);return}
+  const fb=e.target.closest('[data-fam]');if(fb){famOn[fb.dataset.fam]=!(famOn[fb.dataset.fam]!==false);fb.setAttribute('aria-pressed',famOn[fb.dataset.fam]);draw();return}
+  const pb=e.target.closest('[data-pf]');if(pb){pf=pb.dataset.pf;preds();return}
+  const un=e.target.closest('[data-unstage]');if(un){staged.splice(+un.dataset.unstage,1);save();rebuild();renderAll();return}
+  const id=e.target.id;
+  if(id==='s-next'){showBeat(beat<D.story.length-1?beat+1:0)}else if(id==='s-prev')showBeat(beat-1);
+  else if(id==='s-play'){if(playT){clearTimeout(playT);playT=null}else playT=1;showBeat(beat)}else if(id==='s-exit')exitStory();
+  else if(id==='x-dl')download();
+  else if(id==='x-copy'){navigator.clipboard.writeText(exportText()).then(()=>{$('#x-msg').className='msg ok';$('#x-msg').textContent='Copied.'},()=>{$('#x-msg').className='msg err';$('#x-msg').textContent='Copy was blocked by the browser.'})}
+  else if(id==='x-clear'){staged=[];save();rebuild();renderAll();$('#x-msg').textContent='Staged changes discarded.'}
+});
+document.addEventListener('keydown',e=>{
+  if(e.target.closest('#svg .n')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();select(e.target.closest('.n').dataset.n)}
+  if(e.target.closest('#lanes [data-lane]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggleLane(e.target.dataset.lane)}
+  if(beat>=0&&!e.target.closest('input,textarea,select')){if(e.key==='ArrowRight'){e.preventDefault();showBeat(beat+1)}if(e.key==='ArrowLeft'){e.preventDefault();showBeat(beat-1)}if(e.key==='Escape')exitStory()}
+  else if(e.key==='Escape'&&sel)select(null);
+});
+document.addEventListener('submit',e=>{e.preventDefault();stage(e.target.dataset.f,e.target)});
+document.addEventListener('change',e=>{if(e.target.name==='id'&&e.target.closest('form[data-f=resolve]'))renderCrit();
+  if(e.target.id==='x-load'){const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!d.nodes||!d.edges||!d.lanes)throw new Error('Not a timeline file');BASE=d;staged=[];save();rebuild();famInit();renderAll();$('#x-msg').className='msg ok';$('#x-msg').textContent=`Loaded ${f.name}: ${d.nodes.length} nodes.`}).catch(err=>{$('#x-msg').className='msg err';$('#x-msg').textContent='Could not load: '+err.message})}});
+$('#q').addEventListener('input',highlight);
+$('#zoom').addEventListener('input',e=>{Z=+e.target.value;draw()});
+window.addEventListener('hashchange',route);
+function famInit(){$('#fams').innerHTML=D.families.map(f=>`<button data-fam="${esc(f.id)}" aria-pressed="${famOn[f.id]!==false}"><i class="sw" style="background:${famColor(f.id)}"></i>${esc(f.name)}</button>`).join('');if(D.meta.thesis)$('#thesis').textContent=D.meta.thesis}
+
+// ---------- boot ----------
+fetch('data/inference-timeline.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
+  BASE=d;try{staged=JSON.parse(localStorage.getItem(KEY)||'[]')}catch{staged=[]}
+  try{rebuild()}catch{staged=[];rebuild()}
+  famInit();legend();renderAll();route();
+  if(!location.hash||location.hash==='#timeline'){const sc=$('#sc');sc.style.scrollBehavior='auto';sc.scrollLeft=Math.max(0,X(frac(D.time.now||today))-(sc.clientWidth-$('#lanes').offsetWidth)*.7);sc.style.scrollBehavior=''}
+}).catch(err=>{$('#detail').innerHTML=`<p class="caveat">Could not load the timeline data (${esc(err.message)}).</p>`});
+}
+</script>
+</body>
+</html>

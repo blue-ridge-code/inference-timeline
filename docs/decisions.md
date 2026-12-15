@@ -27,6 +27,84 @@ Every entry links its proof — the decision file, ledger or run record, and rel
 
 ## Entries
 
+## D-016 | 2026-12-15 | Project kickoff: scope, layers, and lifecycle for inference-timeline
+
+Status: active
+Evidence:
+  - Project file: [docs/PROJECT.md](PROJECT.md)
+  - Tone: [docs/TONE.md](TONE.md)
+  - Skills lock: [skills-lock.json](../skills-lock.json)
+Context: The repository was created from `blue-ridge-code/vscode-template` after the
+project's scope, schema v1.1, and site had already been settled in a Claude
+conversation. Kickoff answers came partly from that conversation and partly from four
+interview questions: license, tracker, extra gates, and tone.
+Decision: The project type is mixed (research plus a small software renderer), in shape
+band 2-5, multi-session. The tracker is GitHub Issues. Wiki, intake and `ontology-agent`
+are not activated. Planning skills `wayfinder` and `grilling` are installed. The project
+moves through `planning-active` and `implementation-ready` (owner-approved build request)
+to `operational` on the same day, because the site was already built and published.
+Consequences: Template agent infrastructure and history (decisions D-001 to D-012,
+`gauntlet/`, `inbox/triage-log.md`, `docs/REVIEW.md`) stay as provenance. Project docs
+sit beside them under `docs/`.
+Revisit when: The data needs more than one file, contributors outside the owner become
+regular, or the renderer needs a build step.
+
+## D-015 | 2026-12-15 | License the repository under MIT
+
+Status: active
+Evidence:
+  - License: [LICENSE](../LICENSE)
+Context: The repository is public. Without a license, others could read it but not
+legally reuse it.
+Decision: One MIT license for code and data, chosen by the owner over a split of MIT
+code with CC BY 4.0 data.
+Consequences: Anyone may reuse the data and renderer, including commercially, as long
+as the notice is kept. MIT asks for no attribution in derived visualizations beyond that
+notice.
+Revisit when: The data becomes a contributed corpus whose contributors want share-alike
+or attribution terms.
+
+## D-014 | 2026-12-15 | Keep timeline data in git, with frozen predictions enforced by CI
+
+Status: active
+Evidence:
+  - Validator: [scripts/check_timeline.py](../scripts/check_timeline.py)
+  - Workflow: [.github/workflows/timeline-data.yml](../.github/workflows/timeline-data.yml)
+  - Rules: [docs/predictions.md](predictions.md)
+  - Architecture: [docs/architecture.md](architecture.md)
+Context: The ledger's core rule is that history is never edited away. A hosted database
+with an edit form was the alternative: easier for contributors, but it overwrites rows in
+place and has no review step.
+Decision: `data/inference-timeline.json` in git is the only source of truth. Every pull
+request runs `check_timeline.py` against the base branch. The check rejects deleted node
+or prediction ids, changes to a committed prediction's claim, criteria, made_on, author
+or check_by, changes to a resolved status, and removed `corrections`. The site's Add &
+export tab produces JSON for PRs and writes nothing back. Committing a new prediction is
+an added human gate (AGENTS.md).
+Consequences: Full audit trail and review; contributors need GitHub accounts. A web
+submission form that opens PRs is the planned path for non-developers.
+Revisit when: Contributor volume makes PR-only intake a bottleneck.
+
+## D-013 | 2026-12-15 | Schema v1.1: prediction ledger, verification, and corrections
+
+Status: active
+Evidence:
+  - Schema: [schema/inference-timeline.schema.json](../schema/inference-timeline.schema.json)
+  - Migration: [scripts/migrations/v1_0_to_v1_1_data.py](../scripts/migrations/v1_0_to_v1_1_data.py)
+  - Changelog: [CHANGELOG.md](../CHANGELOG.md)
+Context: v1.0 had adjacent-possible nodes and open slots but no way to check them
+against reality. Several post-mid-2026 dates had not been verified against sources.
+Decision: Add a first-class `predictions` collection, node `verified_on` and
+`corrections[]`, quarter dates, and story `duration_s`. Convert the 6 adjacent-possible
+nodes and 3 open slots into 9 predictions with concrete criteria. Record realities
+already present when they were written (Trainium3SR, Nano Banana 3) as `realizes` edges
+or caveats, not as predictions.
+Consequences: The scorecard can score claims, but it rewards safe claims unless authors
+state confidence. Adding an `author_confidence` field is an open question for contributor
+scaling.
+Revisit when: The first prediction resolves (check-by 2027-12-31), or outside authors
+start contributing predictions.
+
 ## D-012 | 2026-09-28 | Ship play-canon as a local skill and gauntlet-loop criteria pack
 
 Status: active
