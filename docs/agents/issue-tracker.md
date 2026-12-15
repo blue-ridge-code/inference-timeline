@@ -28,7 +28,7 @@ superseded banner.
 |---|---|---|
 | Claude Code cloud session (claude.ai/code, scheduled runs, Commute Dispatch) | `gh api` REST, pre-authenticated by the session proxy; GraphQL returns 403 | Repo attached to the session with push access. Nothing else. |
 | Local Claude Code, Codex, Kimi, Copilot CLI | `gh api` REST with the user's own login (GraphQL also works) | `gh auth login` once per machine |
-| claude.ai chat (GitHub connector MCP) | MCP `issue_write` | The Claude GitHub App installation must include this repo with **Issues: read and write**; otherwise it returns 403 "Resource not accessible by integration" |
+| claude.ai chat (GitHub connector MCP) | **Read-only here.** Writes return 403 "Resource not accessible by integration" | The connector signs in through the "Claude Github MCP Connector" GitHub App, which is authorized but cannot be installed on the account, so its token can only read public repos. claude.ai custom connectors take no token header. Decision 2026-12-15: do tracker writes from Claude Code. |
 | GitHub Actions | `GITHUB_TOKEN` with `issues: write` in the workflow's `permissions` | Per workflow |
 
 Operations on **this repository's own issues** are pre-approved tracker work, not
