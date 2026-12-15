@@ -29,7 +29,7 @@ is guesswork and status reports are fiction.
    - [docs/PROJECT.md](../../../docs/PROJECT.md) — mission, definition of done, areas of
      concern, activated layers.
    - [docs/decisions.md](../../../docs/decisions.md) — active entries (skip superseded).
-   - The tracker: open GitHub Issues via `gh issue list`, or `docs/backlog.md` in local
+   - The tracker: open GitHub Issues via `python scripts/tracker.py list` (REST; `gh issue list` fails in Claude Code cloud sessions), or `docs/backlog.md` in local
      mode.
    - Extract each planned work item as a checklist entry with its source (`path:line` or
      issue number).

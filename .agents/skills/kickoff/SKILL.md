@@ -106,7 +106,7 @@ project in one guided session.
    - Intake: create `inbox/` + `sources/` per
      [docs/agents/intake.md](../../../docs/agents/intake.md).
    - Tracker: GitHub Issues — create labels and either the wayfinder map issue or the
-     chosen GitHub Project roadmap via `gh`; local mode — create `docs/backlog.md`; no
+     chosen GitHub Project roadmap via `scripts/tracker.py` / `gh api` REST (GraphQL is blocked in Claude Code cloud sessions; GitHub Projects needs a local `gh` login); local mode — create `docs/backlog.md`; no
      tracker — record the reason in `docs/PROJECT.md` and create no tracker artifacts.
    - Skills maintenance: GitHub mode uses the checked-in quarterly reminder and weekly
      self-test workflows. In local mode, seed an open backlog row named

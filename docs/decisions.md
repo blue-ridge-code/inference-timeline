@@ -27,6 +27,30 @@ Every entry links its proof — the decision file, ledger or run record, and rel
 
 ## Entries
 
+## D-017 | 2026-12-15 | Let agents maintain the GitHub Issues tracker through REST
+
+Status: active
+Evidence:
+  - Helper: [scripts/tracker.py](../scripts/tracker.py)
+  - Conventions: [docs/agents/issue-tracker.md](agents/issue-tracker.md)
+  - Gate change: [AGENTS.md](../AGENTS.md)
+Context: Paul asked that Claude Code be able to create issues and post updates. In
+practice, Claude Code cloud sessions reach GitHub through a proxy that allows REST but
+returns 403 for GraphQL, so `gh issue …` fails while `gh api repos/…/issues` works. The
+claude.ai GitHub connector returned 403 "Resource not accessible by integration" for
+both repo and issue creation.
+Decision: All tracker operations go through `scripts/tracker.py`, which uses only REST
+routes: issues, comments, labels, sub-issues, and blocked-by dependencies. The
+`frontier` command applies the claim protocol from model-roles.md. Paul explicitly
+pre-approved operations on this repository's own issues, so they are no longer
+"external contact" under the human gates. Deleting or transferring issues and touching
+other repositories stay gated.
+Consequences: Cloud, local and scheduled sessions use one command set. The claude.ai
+connector path still needs the GitHub App installation to grant this repo Issues
+read/write.
+Revisit when: The session proxy allows GraphQL, or the project adopts GitHub Projects,
+which is GraphQL-only.
+
 ## D-016 | 2026-12-15 | Project kickoff: scope, layers, and lifecycle for inference-timeline
 
 Status: active

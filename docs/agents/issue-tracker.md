@@ -15,10 +15,47 @@ new work. Once active, nothing about a unit of work exists outside its tracker e
 | Project is (or becomes) a GitHub repo | GitHub Issues — the sole tracker |
 | Local-only project | `docs/backlog.md` — created at kickoff |
 
-Use the `gh` CLI for scripted tracker operations (`gh issue list`,
-`gh issue view`, `gh issue create`, `gh issue comment`, `gh issue close`). If a
-local project later gains a GitHub remote, migrate the open backlog rows to
-issues once, then retire `docs/backlog.md` with a superseded banner.
+Script tracker operations through **`python scripts/tracker.py`**, which calls the
+GitHub REST API via `gh api`. Do not use `gh issue …` or `gh project …`: those use
+GraphQL, which Claude Code cloud sessions block. See [Tracker access by
+surface](#tracker-access-by-surface). If a local project later gains a GitHub remote,
+migrate the open backlog rows to issues once, then retire `docs/backlog.md` with a
+superseded banner.
+
+## Tracker access by surface
+
+| Surface | How it reaches Issues | Setup |
+|---|---|---|
+| Claude Code cloud session (claude.ai/code, scheduled runs, Commute Dispatch) | `gh api` REST, pre-authenticated by the session proxy; GraphQL returns 403 | Repo attached to the session with push access. Nothing else. |
+| Local Claude Code, Codex, Kimi, Copilot CLI | `gh api` REST with the user's own login (GraphQL also works) | `gh auth login` once per machine |
+| claude.ai chat (GitHub connector MCP) | MCP `issue_write` | The Claude GitHub App installation must include this repo with **Issues: read and write**; otherwise it returns 403 "Resource not accessible by integration" |
+| GitHub Actions | `GITHUB_TOKEN` with `issues: write` in the workflow's `permissions` | Per workflow |
+
+Operations on **this repository's own issues** are pre-approved tracker work, not
+external contact (AGENTS.md, decision D-017): creating issues and labels, commenting,
+claim and release comments, sub-issue and blocking links, and closing with a resolution
+comment. Deleting or transferring issues, editing other people's comments, and anything
+on another repository stay behind the human gates.
+
+## Wayfinding operations
+
+All commands run from the repo root and work on every surface above.
+
+| Operation | Command |
+|---|---|
+| Find the map | `python scripts/tracker.py list --label wayfinder:map` |
+| Read a ticket with its thread | `python scripts/tracker.py view N` |
+| Create a ticket under the map | `python scripts/tracker.py create "<Imperative title>" --body-file body.md --parent MAP` |
+| Wire blocking (second pass) | `python scripts/tracker.py block N BLOCKER` |
+| Frontier (open, unblocked, unclaimed) | `python scripts/tracker.py frontier MAP` |
+| Claim / release | `python scripts/tracker.py claim N --model claude` then `release N --model claude --session HEX` |
+| Progress update | `python scripts/tracker.py comment N --body-file update.md` |
+| Resolve | `python scripts/tracker.py close N --body-file resolution.md`, then add a pointer under the map's `## Decisions so far` |
+| Create a missing label | `python scripts/tracker.py label NAME` |
+
+Write bodies to a file and pass `--body-file`; it avoids shell-quoting damage on
+Windows and keeps the text reviewable. Native sub-issues and `blocked by` dependencies
+are the REST endpoints `issues/{n}/sub_issues` and `issues/{n}/dependencies/blocked_by`.
 
 ## Title standard
 

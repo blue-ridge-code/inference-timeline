@@ -55,7 +55,7 @@ decision — never silently.
 |---|---|---|---|---|---|---|
 | git | Version control | git | — | Free | 2026-08-07 | Never |
 | GitHub | Remote + issue tracker | GitHub account + repo | GitLab, local-only mode | Free tier | 2026-08-07 | Tracker choice is a kickoff decision |
-| `gh` CLI | GitHub from the shell | `gh`, authenticated | GitHub MCP, web UI | Free | 2026-08-07 | — |
+| `gh` CLI | GitHub from the shell | `gh`, authenticated (local: `gh auth login`; Claude Code cloud: pre-authenticated, REST only) | GitHub MCP, web UI | Free | 2026-12-15 | Tracker writes go through `scripts/tracker.py` ([issue-tracker.md](issue-tracker.md#tracker-access-by-surface)) |
 | Agent CLIs | Agent sessions | `kimi`, `claude`, `codex` — installed and logged in | Web UIs | Per plan | 2026-08-07 | Provider independence rule ([AGENTS.md](../../AGENTS.md)) |
 
 > Census note: `~/.config/gh` did not exist on 2026-08-07 — kickoff must run
@@ -99,7 +99,8 @@ the next operation actually needs:
 - Python usable with UTF-8, if any selected skill runs Python.
 - An available PowerShell flavor (`pwsh` or Windows PowerShell) on Windows.
 - Node, only if selected tooling needs it.
-- `gh auth status`, only if GitHub Issues is the chosen tracker.
+- `python scripts/tracker.py list`, only if GitHub Issues is the chosen tracker. It proves REST
+  access on every surface; `gh auth status` alone does not, because cloud sessions block GraphQL.
 - Sandbox or filesystem constraints relevant to the next operation.
 
 Defer everything else to the ticket that actually needs it: device access (ADB, Fire TV or

@@ -44,6 +44,10 @@ Default autonomy: act freely on **local, reversible** work. **Always ask first**
 - Changing accepted project scope, privacy posture, or governance
 - Participant or human-subject data — collecting, storing, or sharing it
 - Device or hardware permissions — camera, mic, USB/ADB, sideloading
+- **Pre-approved, not gated (Paul, 2026-12-15, D-017):** tracker operations on this
+  repository's own GitHub Issues — create, label, comment, claim/release, link, close
+  with a resolution comment — through `scripts/tracker.py` (`docs/agents/issue-tracker.md`).
+  Deleting or transferring issues and anything on another repository stay gated.
 - **Project gate (kickoff 2026-12-15):** committing a new prediction to
   `data/inference-timeline.json` — predictions are frozen once merged (`docs/predictions.md`)
 
@@ -132,6 +136,9 @@ not by re-dumping. Full conventions: `docs/agents/token-efficiency.md`.
 - No probabilities without an authoritative source. Label every metric's `basis`.
 - Data model and editorial rules: `docs/data-model.md`, `docs/predictions.md`,
   `docs/editorial-standards.md`.
+- Tracker: use `python scripts/tracker.py` (GitHub REST). Never `gh issue`/`gh project`
+  (GraphQL is blocked in Claude Code cloud sessions). Post a progress comment on the
+  ticket whenever you push work for it, and close only with a resolution comment.
 
 ## Conventions
 
