@@ -266,7 +266,8 @@ function layout(){
   }
   return y;
 }
-const famColor=f=>`var(--f-${f})`;
+const FAMV=['model-math','decoding','formats','perception','hardware','frontier'],FAMX=['#7a5af8','#0e7490','#a16207','#be123c','#15803d','#9333ea'];
+const famColor=f=>FAMV.includes(f)?`var(--f-${f})`:FAMX[Math.max(0,(D?.families||[]).filter(x=>!FAMV.includes(x.id)).findIndex(x=>x.id===f))%FAMX.length];
 function shape(n,c){
   const st=n.date_status,k=n.kind;
   if(k==='open_slot')return `<rect x="-7" y="-7" width="14" height="14" rx="2" fill="none" stroke="${c}" stroke-width="1.6" stroke-dasharray="3 2"/>`;

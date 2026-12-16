@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Data
+- Added the **Latent prediction** family with two lanes, *JEPA models* and *Representation convergence*. 16 nodes run from LeCun's 2022 JEPA proposal to the 2026 Platonic Representation Theorem and its two November 2026 critiques. Also 17 edges, including links into the core and diffusion lanes, and 18 sources. No predictions were added.
+
+### Site
+- Families without a built-in colour now get one from a fallback palette, so adding a family needs no code change.
+
 ## 1.1 (2026-12-15)
 
 ### Schema
