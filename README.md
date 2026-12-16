@@ -1,5 +1,7 @@
 # How inference gets cheaper
 
+**Live site:** https://blue-ridge-code.github.io/inference-timeline/
+
 An interactive, source-backed timeline of how AI inference got cheaper from 2017 to today, with a ledger of falsifiable predictions about what comes next. Each prediction is scored as reality arrives.
 
 **Thesis.** At decode, memory traffic limits inference more than arithmetic does. So every lineage on the map does one of two things:

@@ -73,8 +73,8 @@ pull-request review.
   Claude conversation that produced schema v1.1.
 - `implementation-ready`: 2026-12-15, approved by Paul. His build request said: "Start
   by proposing the extended schema … and the site architecture, then build."
-- `operational`: 2026-12-15. The site is published as a Claude artifact. GitHub Pages
-  deployment is pending repo settings.
+- `operational`: 2026-12-15. The site is published as a Claude artifact, and on GitHub Pages
+  at https://blue-ridge-code.github.io/inference-timeline/ since 2026-12-15.
 
 ## Architecture / areas of concern
 
