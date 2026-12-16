@@ -123,6 +123,11 @@
       "id": "frontier",
       "name": "Frontier",
       "question": "What could be built next, and by whom?"
+    },
+    {
+      "id": "representation",
+      "name": "Latent prediction",
+      "question": "Can models predict in embedding space instead of generating every token or pixel?"
     }
   ],
   "lanes": [
@@ -276,6 +281,24 @@
       "name": "New entrants & lineages",
       "question": "Open slots for what is not yet visible",
       "order": 16,
+      "open_start": true,
+      "open_end": true
+    },
+    {
+      "id": "jepa",
+      "family": "representation",
+      "name": "JEPA models",
+      "question": "Predict embeddings, not pixels or tokens",
+      "order": 9.5,
+      "open_start": true,
+      "open_end": true
+    },
+    {
+      "id": "platonic",
+      "family": "representation",
+      "name": "Representation convergence",
+      "question": "Do models trained on different data learn the same representation?",
+      "order": 9.6,
       "open_start": true,
       "open_end": true
     }
@@ -2136,6 +2159,363 @@
       },
       "metrics": [],
       "verified_on": "2026-12-15"
+    },
+    {
+      "id": "jepa-path",
+      "lane": "jepa",
+      "label": "JEPA proposed",
+      "date": "2022-06",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "Yann LeCun",
+        "Meta"
+      ],
+      "summary": "Position paper proposing joint-embedding predictive architectures: predict the representation of missing input, not the input itself.",
+      "metrics": [],
+      "sources": [
+        "openreview-jepa-path"
+      ],
+      "verified_on": "2026-12-15"
+    },
+    {
+      "id": "i-jepa",
+      "lane": "jepa",
+      "label": "I-JEPA",
+      "date": "2023-01",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "Meta"
+      ],
+      "summary": "First image JEPA: predicts embeddings of masked image regions from visible context.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2301.08243"
+      ],
+      "verified_on": "2026-12-15"
+    },
+    {
+      "id": "v-jepa",
+      "lane": "jepa",
+      "label": "V-JEPA",
+      "date": "2024-02-15",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "Meta"
+      ],
+      "summary": "Video JEPA trained only by predicting masked spatio-temporal features; no pixel reconstruction, text or labels.",
+      "metrics": [
+        {
+          "name": "training and sample efficiency vs pixel-generative methods",
+          "value": "1.5x–6x",
+          "unit": null,
+          "basis": "vendor claim"
+        }
+      ],
+      "sources": [
+        "arxiv-2404.08471",
+        "meta-vjepa"
+      ],
+      "verified_on": "2026-12-15"
+    },
+    {
+      "id": "v-jepa-2",
+      "lane": "jepa",
+      "label": "V-JEPA 2",
+      "date": "2025-06-11",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "model",
+      "actors": [
+        "Meta"
+      ],
+      "summary": "1.2B video world model pretrained on over 1M hours of video; an action-conditioned version plans robot pick-and-place from 62 hours of robot video.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2506.09985",
+        "meta-vjepa2"
+      ],
+      "verified_on": "2026-12-15"
+    },
+    {
+      "id": "llm-jepa",
+      "lane": "jepa",
+      "label": "LLM-JEPA",
+      "date": "2025-09-11",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "Atlassian",
+        "NYU",
+        "Brown University"
+      ],
+      "summary": "Adds a JEPA embedding-prediction objective to LLM fine-tuning and pretraining while keeping generation.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2509.14252"
+      ],
+      "verified_on": "2026-12-15"
+    },
+    {
+      "id": "lejepa",
+      "lane": "jepa",
+      "label": "LeJEPA (SIGReg)",
+      "date": "2025-11-11",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "Brown University",
+        "NYU",
+        "Meta"
+      ],
+      "summary": "Proves an isotropic Gaussian is the optimal embedding distribution and enforces it with SIGReg; one hyperparameter, no stop-gradient or teacher network.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2511.08544"
+      ],
+      "verified_on": "2026-12-15"
+    },
+    {
+      "id": "vl-jepa",
+      "lane": "jepa",
+      "label": "VL-JEPA",
+      "date": "2025-12-11",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "model",
+      "actors": [
+        "Meta",
+        "HKUST",
+        "NYU"
+      ],
+      "summary": "Vision-language model that predicts text embeddings instead of generating tokens; a small decoder runs only when the meaning changes.",
+      "metrics": [
+        {
+          "name": "decoding operations vs uniform decoding",
+          "value": "~2.85x fewer",
+          "unit": null,
+          "basis": "authors' claim"
+        },
+        {
+          "name": "trainable parameters vs token-space VLM",
+          "value": "50% fewer",
+          "unit": null,
+          "basis": "authors' claim"
+        }
+      ],
+      "sources": [
+        "arxiv-2512.10942"
+      ],
+      "verified_on": "2026-12-15",
+      "caveat": "The first JEPA result in this map that bears directly on inference cost: fewer decode calls, not cheaper ones."
+    },
+    {
+      "id": "c-jepa",
+      "lane": "jepa",
+      "label": "Causal-JEPA",
+      "date": "2026-02-11",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "NYU",
+        "Brown University"
+      ],
+      "summary": "Object-centric JEPA world model; plans with a small fraction of the latent features patch-based models use.",
+      "metrics": [
+        {
+          "name": "latent input features vs patch-based world models",
+          "value": "1%",
+          "unit": null,
+          "basis": "authors' claim"
+        }
+      ],
+      "sources": [
+        "arxiv-2602.11389"
+      ],
+      "verified_on": "2026-12-15"
+    },
+    {
+      "id": "leworldmodel",
+      "lane": "jepa",
+      "label": "LeWorldModel",
+      "date": "2026-03-13",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "Mila",
+        "NYU",
+        "Brown University"
+      ],
+      "summary": "End-to-end JEPA world model from pixels using SIGReg; ~15M parameters, trainable on one GPU.",
+      "metrics": [
+        {
+          "name": "planning speed vs foundation-model world models",
+          "value": "up to 48x faster",
+          "unit": null,
+          "basis": "authors' claim"
+        }
+      ],
+      "sources": [
+        "arxiv-2603.19312"
+      ],
+      "verified_on": "2026-12-15"
+    },
+    {
+      "id": "lejepa-identifiable",
+      "lane": "jepa",
+      "label": "When LeJEPA learns a world model",
+      "date": "2026-05-25",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "CSHL",
+        "NYU",
+        "Brown University"
+      ],
+      "summary": "Conditions under which LeJEPA recovers the world's latent variables up to a rotation (identifiability).",
+      "metrics": [],
+      "sources": [
+        "arxiv-2605.26379"
+      ],
+      "verified_on": "2026-12-15"
+    },
+    {
+      "id": "dllm-jepa",
+      "lane": "jepa",
+      "label": "DLLM-JEPA",
+      "date": "2026-06",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [],
+      "summary": "Adds a JEPA objective to masked diffusion language models.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2606.00091"
+      ],
+      "verified_on": "2026-12-15"
+    },
+    {
+      "id": "prh",
+      "lane": "platonic",
+      "label": "Platonic Representation Hypothesis",
+      "date": "2024-05-13",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "MIT"
+      ],
+      "summary": "Conjectures that models trained on different data and modalities converge toward a shared statistical model of reality as they scale.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2405.07987"
+      ],
+      "verified_on": "2026-12-15"
+    },
+    {
+      "id": "prh-aristotelian",
+      "lane": "platonic",
+      "label": "Critique: Aristotelian view",
+      "date": "2026-02-16",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "critique",
+      "actors": [
+        "EPFL"
+      ],
+      "summary": "Similarity metrics inflate with model scale; after calibration, global convergence largely disappears and only local neighbourhood agreement remains.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2602.14486"
+      ],
+      "verified_on": "2026-12-15"
+    },
+    {
+      "id": "prh-theorem",
+      "lane": "platonic",
+      "label": "Platonic Representation Theorem",
+      "date": "2026-10-29",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "Brown University",
+        "NYU",
+        "AMI Labs"
+      ],
+      "summary": "Proves that JEPAs trained on different modalities learn the same representation up to one rotation when positive pairs are good views of one scene; recasts next-token prediction as a JEPA with bad views.",
+      "metrics": [
+        {
+          "name": "alignment: 109M text JEPA vs language models",
+          "value": "beats all tested up to 72B (.184 vs .154 for Qwen2.5-72B)",
+          "unit": null,
+          "basis": "authors' claim"
+        },
+        {
+          "name": "training samples to reach equal alignment vs next-token prediction",
+          "value": "42x fewer",
+          "unit": null,
+          "basis": "authors' claim"
+        },
+        {
+          "name": "pair-free zero-shot ImageNet-100 top-5",
+          "value": "64% vs ≤56% for LMs up to 8B",
+          "unit": null,
+          "basis": "authors' claim"
+        }
+      ],
+      "sources": [
+        "arxiv-2610.39302"
+      ],
+      "verified_on": "2026-12-15",
+      "caveat": "The theorem covers population optima under stated conditions; two November 2026 critiques dispute whether those conditions hold."
+    },
+    {
+      "id": "prh-counterexamples",
+      "lane": "platonic",
+      "label": "Critique: good views not enough",
+      "date": "2026-11-10",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "critique",
+      "actors": [
+        "Anran Xu"
+      ],
+      "summary": "Counterexamples where Gaussian-regularized JEPAs with good views still lack uniqueness up to rotation, so cross-modal alignment error can remain.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2611.12137"
+      ],
+      "verified_on": "2026-12-15"
+    },
+    {
+      "id": "prh-vacuous",
+      "lane": "platonic",
+      "label": "Critique: one proof vacuous",
+      "date": "2026-11-12",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "critique",
+      "actors": [
+        "Xin Li"
+      ],
+      "summary": "Argues same-state positive pairs make one of the theorem's proofs vacuous; one of its four quantitative results, a gap-free lower bound, survives.",
+      "metrics": [],
+      "sources": [
+        "arxiv-2611.16182"
+      ],
+      "verified_on": "2026-12-15"
     }
   ],
   "edges": [
@@ -2584,6 +2964,113 @@
       "to": "ap-ternary-lpddr",
       "type": "would_combine",
       "note": "Ternary models from the domestic stack"
+    },
+    {
+      "id": "jepa-path--builds_on--i-jepa",
+      "from": "jepa-path",
+      "to": "i-jepa",
+      "type": "builds_on"
+    },
+    {
+      "id": "vit-clip--builds_on--i-jepa",
+      "from": "vit-clip",
+      "to": "i-jepa",
+      "type": "builds_on",
+      "note": "ViT backbone"
+    },
+    {
+      "id": "i-jepa--builds_on--v-jepa",
+      "from": "i-jepa",
+      "to": "v-jepa",
+      "type": "builds_on"
+    },
+    {
+      "id": "v-jepa--builds_on--v-jepa-2",
+      "from": "v-jepa",
+      "to": "v-jepa-2",
+      "type": "builds_on"
+    },
+    {
+      "id": "v-jepa-2--combines--vl-jepa",
+      "from": "v-jepa-2",
+      "to": "vl-jepa",
+      "type": "combines",
+      "note": "Frozen V-JEPA 2 encoder"
+    },
+    {
+      "id": "i-jepa--builds_on--llm-jepa",
+      "from": "i-jepa",
+      "to": "llm-jepa",
+      "type": "builds_on"
+    },
+    {
+      "id": "i-jepa--builds_on--lejepa",
+      "from": "i-jepa",
+      "to": "lejepa",
+      "type": "builds_on"
+    },
+    {
+      "id": "i-jepa--builds_on--c-jepa",
+      "from": "i-jepa",
+      "to": "c-jepa",
+      "type": "builds_on"
+    },
+    {
+      "id": "lejepa--builds_on--leworldmodel",
+      "from": "lejepa",
+      "to": "leworldmodel",
+      "type": "builds_on",
+      "note": "SIGReg regularizer"
+    },
+    {
+      "id": "lejepa--builds_on--lejepa-identifiable",
+      "from": "lejepa",
+      "to": "lejepa-identifiable",
+      "type": "builds_on"
+    },
+    {
+      "id": "llm-jepa--builds_on--dllm-jepa",
+      "from": "llm-jepa",
+      "to": "dllm-jepa",
+      "type": "builds_on"
+    },
+    {
+      "id": "llada--combines--dllm-jepa",
+      "from": "llada",
+      "to": "dllm-jepa",
+      "type": "combines",
+      "note": "Masked diffusion LM"
+    },
+    {
+      "id": "prh--critiques--prh-aristotelian",
+      "from": "prh",
+      "to": "prh-aristotelian",
+      "type": "critiques"
+    },
+    {
+      "id": "prh--builds_on--prh-theorem",
+      "from": "prh",
+      "to": "prh-theorem",
+      "type": "builds_on"
+    },
+    {
+      "id": "lejepa--builds_on--prh-theorem",
+      "from": "lejepa",
+      "to": "prh-theorem",
+      "type": "builds_on",
+      "note": "Same authors; Gaussian-regularized JEPA"
+    },
+    {
+      "id": "prh-theorem--critiques--prh-counterexamples",
+      "from": "prh-theorem",
+      "to": "prh-counterexamples",
+      "type": "critiques"
+    },
+    {
+      "id": "prh-theorem--critiques--prh-vacuous",
+      "from": "prh-theorem",
+      "to": "prh-vacuous",
+      "type": "critiques"
     }
   ],
   "story": [
@@ -3656,6 +4143,132 @@
       "url": "https://www.mobileworldlive.com/ai-cloud/aws-launches-chip-combination-for-faster-ai-replies/",
       "publisher": "Mobile World Live",
       "date": "2026-12-02"
+    },
+    {
+      "id": "openreview-jepa-path",
+      "title": "A Path Towards Autonomous Machine Intelligence",
+      "url": "https://openreview.net/pdf?id=BZ5a1r-kVsf",
+      "publisher": "OpenReview",
+      "date": "2022-06-27"
+    },
+    {
+      "id": "arxiv-2301.08243",
+      "title": "Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture (I-JEPA)",
+      "url": "https://arxiv.org/abs/2301.08243",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2404.08471",
+      "title": "Revisiting Feature Prediction for Learning Visual Representations from Video (V-JEPA)",
+      "url": "https://arxiv.org/abs/2404.08471",
+      "publisher": "arXiv",
+      "date": "2024-02-15"
+    },
+    {
+      "id": "meta-vjepa",
+      "title": "V-JEPA: The next step toward Yann LeCun's vision of advanced machine intelligence",
+      "url": "https://ai.meta.com/blog/v-jepa-yann-lecun-ai-model-video-joint-embedding-predictive-architecture/",
+      "publisher": "Meta",
+      "date": "2024-02-15"
+    },
+    {
+      "id": "arxiv-2506.09985",
+      "title": "V-JEPA 2: Self-Supervised Video Models Enable Understanding, Prediction and Planning",
+      "url": "https://arxiv.org/abs/2506.09985",
+      "publisher": "arXiv",
+      "date": "2025-06-11"
+    },
+    {
+      "id": "meta-vjepa2",
+      "title": "Introducing the V-JEPA 2 world model and new benchmarks for physical reasoning",
+      "url": "https://ai.meta.com/blog/v-jepa-2-world-model-benchmarks/",
+      "publisher": "Meta",
+      "date": "2025-06-11"
+    },
+    {
+      "id": "arxiv-2509.14252",
+      "title": "LLM-JEPA: Large Language Models Meet Joint Embedding Predictive Architectures",
+      "url": "https://arxiv.org/abs/2509.14252",
+      "publisher": "arXiv",
+      "date": "2025-09-11"
+    },
+    {
+      "id": "arxiv-2511.08544",
+      "title": "LeJEPA: Provable and Scalable Self-Supervised Learning Without the Heuristics",
+      "url": "https://arxiv.org/abs/2511.08544",
+      "publisher": "arXiv",
+      "date": "2025-11-11"
+    },
+    {
+      "id": "arxiv-2512.10942",
+      "title": "VL-JEPA: Joint Embedding Predictive Architecture for Vision-language",
+      "url": "https://arxiv.org/abs/2512.10942",
+      "publisher": "arXiv",
+      "date": "2025-12-11"
+    },
+    {
+      "id": "arxiv-2602.11389",
+      "title": "Causal-JEPA: Learning World Models through Object-Level Latent Interventions",
+      "url": "https://arxiv.org/abs/2602.11389",
+      "publisher": "arXiv",
+      "date": "2026-02-11"
+    },
+    {
+      "id": "arxiv-2603.19312",
+      "title": "LeWorldModel: Stable End-to-End Joint-Embedding Predictive Architecture from Pixels",
+      "url": "https://arxiv.org/abs/2603.19312",
+      "publisher": "arXiv",
+      "date": "2026-03-13"
+    },
+    {
+      "id": "arxiv-2605.26379",
+      "title": "When Does LeJEPA Learn a World Model?",
+      "url": "https://arxiv.org/abs/2605.26379",
+      "publisher": "arXiv",
+      "date": "2026-05-25"
+    },
+    {
+      "id": "arxiv-2606.00091",
+      "title": "DLLM-JEPA: Joint Embedding Predictive Architectures for Masked Diffusion Language Models",
+      "url": "https://arxiv.org/abs/2606.00091",
+      "publisher": "arXiv",
+      "date": null
+    },
+    {
+      "id": "arxiv-2405.07987",
+      "title": "The Platonic Representation Hypothesis",
+      "url": "https://arxiv.org/abs/2405.07987",
+      "publisher": "arXiv",
+      "date": "2024-05-13"
+    },
+    {
+      "id": "arxiv-2602.14486",
+      "title": "Revisiting the Platonic Representation Hypothesis: An Aristotelian View",
+      "url": "https://arxiv.org/abs/2602.14486",
+      "publisher": "arXiv",
+      "date": "2026-02-16"
+    },
+    {
+      "id": "arxiv-2610.39302",
+      "title": "Proving and Improving the Platonic Representation Hypothesis with JEPAs",
+      "url": "https://arxiv.org/abs/2610.39302",
+      "publisher": "arXiv",
+      "date": "2026-10-29"
+    },
+    {
+      "id": "arxiv-2611.12137",
+      "title": "Good Views Are Not Enough: Global Counterexamples for Gaussian-Regularized JEPAs",
+      "url": "https://arxiv.org/abs/2611.12137",
+      "publisher": "arXiv",
+      "date": "2026-11-10"
+    },
+    {
+      "id": "arxiv-2611.16182",
+      "title": "Same-State Pairs Make One JEPA Proof of the Platonic Representation Hypothesis Vacuous",
+      "url": "https://arxiv.org/abs/2611.16182",
+      "publisher": "arXiv",
+      "date": "2026-11-12"
     }
   ]
 }
