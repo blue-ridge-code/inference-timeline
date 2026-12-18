@@ -161,6 +161,7 @@ nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .pc .m{font-size:13px;color:var(--mute);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .pc ol{padding-left:20px;margin:4px 0;font-size:14px}
 .pc li{margin:3px 0}
+.pc details{font-size:13px;color:var(--mute);margin:2px 0}.pc summary{cursor:pointer;color:var(--acc)}
 .met-t::marker{content:"✓ ";color:var(--ok)}.met-f::marker{content:"✗ ";color:var(--hot)}.met-n::marker{content:"○ ";color:var(--mute)}
 .filters{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
 .filters button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -405,7 +406,8 @@ function preds(){
   $('#pcards').innerHTML=ps.filter(p=>pf==='all'||p.status===pf).map(p=>{const days=Math.round((new Date(p.check_by+'T12:00')-new Date(today+'T12:00'))/864e5);
     return `<article class="pc"><div class="m"><span class="chip p-${esc(p.status)}">${esc(p.status)}</span><span>check by ${esc(p.check_by)}${p.status==='open'?` · ${days>=0?days+' days left':'overdue by '+(-days)+' days'}`:''}</span></div>
     <h3>${esc(p.claim)}</h3>
-    <ol>${p.criteria.map(c=>`<li class="met-${c.met===true?'t':c.met===false?'f':'n'}">${esc(c.text)}</li>`).join('')}</ol>
+    <ol>${p.criteria.map(c=>`<li class="met-${c.met===true?'t':c.met===false?'f':'n'}">${esc(c.text)}${c.measure?`<details><summary>How it's measured</summary>${esc(c.measure)}</details>`:''}</li>`).join('')}</ol>
+    ${p.resolution_rule?`<div class="m">${esc(p.resolution_rule)}</div>`:''}${p.rationale?`<details class="m"><summary>Why this date</summary>${esc(p.rationale)}</details>`:''}
     <div class="m">Nodes: ${p.nodes.map(nodeBtn).join(', ')}</div>
     <div class="m">Made ${esc(p.made_on)} by ${esc(p.author)}${p.drafted_by?` (drafted with ${esc(p.drafted_by)})`:''}${p.supersedes?` · supersedes ${esc(p.supersedes)}`:''}</div>
     ${p.likelihood?`<div class="m">Likelihood ${esc(p.likelihood.value)} per ${srcLink(p.likelihood.source)}</div>`:''}
