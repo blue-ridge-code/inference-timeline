@@ -25,6 +25,10 @@ A prediction is a claim about what will happen, made on a known date, with crite
 
 ## Writing one
 
+- Give every criterion a `measure`: the exact evidence that counts, and how to compute it where a number is involved.
+- Add a `resolution_rule` that maps criterion results to confirmed, partial or refuted.
+- Set `check_by` to when you expect the event, and put the reasons in `rationale`. It is a judgement from cited facts, not a probability.
+
 - Every criterion must be observable by an outsider: shipped or not, a number above a threshold, a named customer.
 - Avoid near-certain claims. "Something new will appear" pads the scorecard and teaches nothing.
 - Name the baseline. "1.5x faster than FP4 on the same card" is checkable; "much faster" is not.

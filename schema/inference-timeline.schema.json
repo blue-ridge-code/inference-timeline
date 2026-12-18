@@ -555,6 +555,10 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "measure": {
+                "type": "string",
+                "description": "How the criterion is measured and what evidence counts"
               }
             }
           }
@@ -630,6 +634,14 @@
               }
             }
           ]
+        },
+        "rationale": {
+          "type": "string",
+          "description": "Why the check_by date was chosen; a judgement from cited facts, never a probability"
+        },
+        "resolution_rule": {
+          "type": "string",
+          "description": "How criterion results map to confirmed / partial / refuted"
         }
       },
       "allOf": [

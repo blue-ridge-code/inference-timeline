@@ -2,7 +2,7 @@
   "schema_version": "1.1",
   "meta": {
     "title": "How inference gets cheaper: lineages, convergence and the adjacent possible",
-    "as_of": "2026-12-15",
+    "as_of": "2026-12-18",
     "thesis": "Toolkits are converging. Memory traffic, not arithmetic, limits inference, so each lineage either moves fewer bytes or moves memory off HBM and advanced packaging.",
     "extends": "raschka-llm-gallery",
     "notes": [
@@ -662,7 +662,8 @@
       ],
       "verified_on": "2026-12-15",
       "predictions": [
-        "p-hardwired-hybrid"
+        "p-hardwired-hybrid",
+        "p-hardwired-kv-light"
       ]
     },
     {
@@ -697,6 +698,9 @@
       "metrics": [],
       "sources": [
         "arxiv-2405.04434"
+      ],
+      "predictions": [
+        "p-hardwired-kv-light"
       ]
     },
     {
@@ -1688,7 +1692,8 @@
       ],
       "caveat": "Not shipped as of 2026-12-15 in sources checked; roadmap dates have slipped before.",
       "predictions": [
-        "p-hardwired-hybrid"
+        "p-hardwired-hybrid",
+        "p-hardwired-kv-light"
       ]
     },
     {
@@ -1867,7 +1872,8 @@
       },
       "board_date": "2027-06",
       "predictions": [
-        "p-hardwired-hybrid"
+        "p-hardwired-hybrid",
+        "p-hardwired-kv-light"
       ]
     },
     {
@@ -3239,10 +3245,12 @@
       "made_on": "2026-12-15",
       "author": "Paul",
       "drafted_by": "Claude",
-      "status": "open",
-      "resolved_on": null,
-      "resolution_note": null,
-      "evidence": [],
+      "status": "withdrawn",
+      "resolved_on": "2026-12-18",
+      "resolution_note": "Superseded by p-hardwired-kv-light. Criterion c4 (128K tokens on-chip) was physically out of reach for SRAM-only KV storage (about 16 GiB of KV cache for an 8B GQA model at 128K) and would have refuted the prediction regardless of the idea; 'on-chip' was also ambiguous for multi-chip systems.",
+      "evidence": [
+        "dev-chatjimmy"
+      ],
       "supersedes": null,
       "likelihood": null,
       "id": "p-hardwired-hybrid",
@@ -3275,6 +3283,58 @@
           "met": null
         }
       ]
+    },
+    {
+      "id": "p-hardwired-kv-light",
+      "made_on": "2026-12-18",
+      "author": "Paul",
+      "drafted_by": "Claude",
+      "nodes": [
+        "ap-hardwired-hybrid",
+        "taalas-hc2",
+        "msa2",
+        "mla"
+      ],
+      "claim": "By the end of 2027, a chip with a language model's weights fixed in silicon will be on sale running a model that reads at most a quarter of the KV-cache bytes per token of a standard GQA model, with no HBM anywhere in the serving system, and will document at least four times HC1's context.",
+      "rationale": "Expected around late 2027. HC2, the first chip that could carry a 15-20B model, slipped from a summer 2026 target to winter 2026 with no silicon result disclosed by December 2026, and AMD closed its acquisition of Taalas on 2026-11-17; integration typically adds months. Taalas quotes about two months from weights to cards, and KV-light models that fit one HC2-class chip already exist (DeepSeek-V2-Lite, 15.7B with MLA). This is a judgement from those facts, not a probability.",
+      "criteria": [
+        {
+          "id": "c1",
+          "met": null,
+          "evidence": [],
+          "text": "Availability: a chip whose model weights are fixed in mask ROM or metal layers is generally available or in paid preview, as cards for sale or a per-token hosted API.",
+          "measure": "Vendor pricing or availability page, or an announcement stating it is shipping. A demo or a sampling programme does not count. Record the date."
+        },
+        {
+          "id": "c2",
+          "met": null,
+          "evidence": [],
+          "text": "KV-light model: the hardwired model reads at most 25% of the KV-cache bytes per generated token, at 32K context, of a GQA baseline with the same layer count, 8 KV heads of dimension 128, and the same KV precision.",
+          "measure": "Compute from the model's public config: layers x per-token KV width x bytes per value, times the fraction of cached tokens each query reads (1.0 for dense attention; top-k/block share for sparse attention). Divide by the baseline (layers x 2 x 8 x 128 x bytes). Pass if the ratio is 0.25 or less. MLA and sparse attention both qualify; GQA alone does not."
+        },
+        {
+          "id": "c3",
+          "met": null,
+          "evidence": [],
+          "text": "No HBM: no package in the system that serves the hardwired model, including any separate prefill hardware, uses HBM.",
+          "measure": "Vendor spec sheet or an independent teardown. If the system pairs the chip with an HBM part for prefill (as Trainium3SR does), c3 is not met."
+        },
+        {
+          "id": "c4",
+          "met": null,
+          "evidence": [],
+          "text": "Context gain: the vendor documents a maximum context of at least 24,576 tokens (4x HC1's 6,144) for a single request, served without HBM.",
+          "measure": "Vendor documentation, confirmed by an independent test: send prompts of 6K, 12K, 24.6K and 32K tokens to a public endpoint and record the largest accepted with a coherent answer. If only one source exists, record it and mark the basis."
+        }
+      ],
+      "check_by": "2027-12-31",
+      "status": "open",
+      "resolved_on": null,
+      "resolution_note": null,
+      "resolution_rule": "Confirmed if all four criteria are met by check_by. Partial if c1 and c3 are met but c2 or c4 is not (a hardwired chip shipped without the KV-light combination). Refuted if c1 or c3 is unmet at check_by.",
+      "evidence": [],
+      "supersedes": "p-hardwired-hybrid",
+      "likelihood": null
     },
     {
       "made_on": "2026-12-15",
@@ -4269,6 +4329,27 @@
       "url": "https://arxiv.org/abs/2611.16182",
       "publisher": "arXiv",
       "date": "2026-11-12"
+    },
+    {
+      "id": "dev-chatjimmy",
+      "title": "ChatJimmy Explained: How Taalas Put Llama 3.1 8B Inside a Chip",
+      "url": "https://dev.to/jamilxt/chatjimmy-explained-how-taalas-put-llama-31-8b-inside-a-chip-5g4",
+      "publisher": "DEV Community",
+      "date": "2026-11"
+    },
+    {
+      "id": "beri-amd-taalas",
+      "title": "AMD Bought Taalas. Now Name the Model You'd Freeze.",
+      "url": "https://www.beri.net/article/amd-taalas-acquisition-model-specific-silicon-frozen-model-inference",
+      "publisher": "BERI",
+      "date": null
+    },
+    {
+      "id": "hf-deepseek-v2-lite",
+      "title": "deepseek-ai/DeepSeek-V2-Lite model card (15.7B, MLA)",
+      "url": "https://huggingface.co/deepseek-ai/DeepSeek-V2-Lite",
+      "publisher": "Hugging Face",
+      "date": null
     }
   ]
 }

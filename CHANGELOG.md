@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Predictions
+- Withdrew `p-hardwired-hybrid` and replaced it with `p-hardwired-kv-light`, which has explicit measures, a resolution rule, and a check-by date of 2027-12-31 chosen from the HC2 and AMD timeline. The 128K on-chip context criterion was physically out of reach and has been replaced by a relative target of 4x HC1's context, served without HBM.
+
+### Schema and site
+- Predictions may carry `rationale` and `resolution_rule`, and criteria may carry `measure`. The site shows them on the prediction cards.
+
 ### Data
 - Added the **Latent prediction** family with two lanes, *JEPA models* and *Representation convergence*. 16 nodes run from LeCun's 2022 JEPA proposal to the 2026 Platonic Representation Theorem and its two November 2026 critiques. Also 17 edges, including links into the core and diffusion lanes, and 18 sources. No predictions were added.
 
