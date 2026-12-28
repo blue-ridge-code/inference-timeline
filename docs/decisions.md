@@ -27,6 +27,23 @@ Every entry links its proof — the decision file, ledger or run record, and rel
 
 ## Entries
 
+## D-018 | 2026-12-28 | Track countries with region tags, not separate maps
+
+Status: active
+Evidence:
+  - Field: [docs/data-model.md](data-model.md) (`regions`)
+  - Tracker notes: [docs/research/korea-tracker.md](research/korea-tracker.md)
+Context: Paul asked for a Korea tracker on inference work. Options were a separate
+table, a separate map, or tags in the main timeline.
+Decision: Paul chose the main timeline. Nodes carry optional ISO country codes in
+`regions`; the site filters by them. Country-specific lanes are added only where no
+existing lane fits (here: the Korean sovereign stack), so Korean models sit in the
+same lanes as the methods they build on.
+Consequences: Untagged nodes are not filtered, so a region view shows only what has
+been tagged. Tagging older nodes (US, CN) is optional backfill.
+Revisit when: A region view needs data the main map cannot hold, such as funding
+tables or market share series.
+
 ## D-017 | 2026-12-15 | Let agents maintain the GitHub Issues tracker through REST
 
 Status: active
