@@ -37,7 +37,7 @@ Context: Paul asked for a Korea tracker on inference work. Options were a separa
 table, a separate map, or tags in the main timeline.
 Decision: Paul chose the main timeline. Nodes carry optional ISO country codes in
 `regions`; the site filters by them. Country-specific lanes are added only where no
-existing lane fits (here: the Korean sovereign stack), so Korean models sit in the
+existing lane fits (here: Korean NPUs and software, since the map had no lane for HBM-based inference chips), so Korean models sit in the
 same lanes as the methods they build on.
 Consequences: Untagged nodes are not filtered, so a region view shows only what has
 been tagged. Tagging older nodes (US, CN) is optional backfill.

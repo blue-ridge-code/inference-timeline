@@ -319,8 +319,8 @@
     {
       "id": "korean-stack",
       "family": "hardware",
-      "name": "Korean sovereign stack",
-      "question": "National program, domestic NPUs and compute",
+      "name": "Korean NPUs and software",
+      "question": "Domestic inference chips (still on HBM) and their serving software",
       "order": 13.5,
       "open_start": true,
       "open_end": true
@@ -2566,70 +2566,7 @@
       "actors": [
         "Ministry of Science and ICT"
       ],
-      "summary": "Government tournament (\"Dokpamo\"): five teams picked in Aug 2025, cut by half-yearly evaluations, with rented GPUs for training.",
-      "metrics": [
-        {
-          "name": "budget",
-          "value": 350,
-          "unit": "M USD",
-          "basis": "reported"
-        },
-        {
-          "name": "rented GPUs",
-          "value": 3000,
-          "unit": "H100-equivalents",
-          "basis": "reported"
-        }
-      ],
-      "sources": [
-        "semianalysis-korea-sovereign"
-      ],
-      "verified_on": "2026-12-28",
-      "regions": [
-        "KR"
-      ]
-    },
-    {
-      "id": "kr-dokpamo-phase2",
-      "lane": "korean-stack",
-      "label": "Dokpamo phase 2: three teams left",
-      "date": "2026-08-18",
-      "date_precision": "day",
-      "date_status": "confirmed",
-      "kind": "event",
-      "actors": [
-        "SK Telecom",
-        "Upstage",
-        "LG AI Research",
-        "Motif"
-      ],
-      "summary": "SKT 70.6, Upstage 69.9, LG 69.0 advance; Motif (65.8) cut despite the top benchmark score. Final two chosen in phase 3, early 2027.",
-      "metrics": [],
-      "sources": [
-        "mt-dokpamo-scores",
-        "fnnews-dokpamo-phase3"
-      ],
-      "verified_on": "2026-12-28",
-      "regions": [
-        "KR"
-      ],
-      "caveat": "Benchmarks were one 25-point item; usability and expert reviews decided the cut."
-    },
-    {
-      "id": "kr-sovereign-dc",
-      "lane": "korean-stack",
-      "label": "Sovereign data-centre plan",
-      "date": "2026-09",
-      "date_precision": "month",
-      "date_status": "estimated",
-      "kind": "event",
-      "actors": [
-        "SK Group",
-        "Naver",
-        "Samsung",
-        "Nvidia"
-      ],
-      "summary": "About $919B plan for 8.4 GW of AI data centres by 2029, 18.4 GW by 2035. SK committed 2 GW of Rubin; no domestic accelerator at that scale yet.",
+      "summary": "Government tournament (\"Dokpamo\") that funds the national models: five teams picked in Aug 2025, cut at half-yearly reviews; the final two are due in early 2027.",
       "metrics": [],
       "sources": [
         "semianalysis-korea-sovereign"
@@ -2638,11 +2575,7 @@
       "regions": [
         "KR"
       ],
-      "caveat": "Date is the report date, not the plan announcement. Most detail is behind the SemiAnalysis paywall.",
-      "supply_chain": {
-        "avoids_hbm": false,
-        "memory": "HBM (Nvidia GPUs)"
-      }
+      "caveat": "Context node. Its budget (about $350M) and roughly 3,000 rented H100-equivalents pay for training, not inference."
     },
     {
       "id": "ax-k1",
@@ -2655,7 +2588,7 @@
       "actors": [
         "SK Telecom"
       ],
-      "summary": "519B-parameter MoE, 33B active, trained from scratch on about 10T tokens; thinking and non-thinking modes.",
+      "summary": "519B-parameter MoE with 33B active per token; thinking and non-thinking modes in one model. Parent of A.X K2.",
       "metrics": [
         {
           "name": "total params",
@@ -2737,7 +2670,7 @@
       "actors": [
         "LG AI Research"
       ],
-      "summary": "236B MoE, 23B active, 256K context. Three sliding-window layers (128 tokens) for every global-attention layer, so most layers keep a tiny cache.",
+      "summary": "236B MoE, 23B active, 256K context. Three sliding-window layers (128 tokens) for every global-attention layer, so most layers keep a tiny cache. Carries a dense multi-token-prediction (MTP) module, which vLLM can use as a built-in draft for speculative decoding.",
       "metrics": [
         {
           "name": "total params",
@@ -2759,7 +2692,9 @@
         }
       ],
       "sources": [
-        "arxiv-2601.01739"
+        "arxiv-2601.01739",
+        "hf-k-exaone",
+        "vllm-exaone-mtp"
       ],
       "verified_on": "2026-12-28",
       "regions": [
@@ -2777,23 +2712,24 @@
       "actors": [
         "LG AI Research"
       ],
-      "summary": "Upcycled to about 750B total, 37B active, with multi-token prediction heads.",
+      "summary": "Upcycled from K-EXAONE rather than trained from scratch: 750B total, about 37B active per token, so each token reads more weights than its 23B-active parent.",
       "metrics": [
         {
           "name": "total params",
           "value": 750,
           "unit": "B",
-          "basis": "approx."
+          "basis": "authors' claim"
         },
         {
           "name": "active params",
           "value": 37,
           "unit": "B",
-          "basis": "approx."
+          "basis": "authors' claim, approximate"
         }
       ],
       "sources": [
-        "arxiv-2608.04505"
+        "arxiv-2608.04505",
+        "hf-k-exaone-2"
       ],
       "verified_on": "2026-12-28",
       "regions": [
@@ -2845,7 +2781,7 @@
       "actors": [
         "Upstage"
       ],
-      "summary": "250B MoE, 15B active. Three Kimi Delta Attention layers per gated-GQA layer, no positional embeddings, 1M context. Only 2.3% of Solar 1 weights reused.",
+      "summary": "250B MoE, 15B active. Three Kimi Delta Attention layers per gated-GQA layer, no positional embeddings, 1M context. A 5.69B shared skeleton (about 2% of the new model) carries over from Solar Open.",
       "metrics": [
         {
           "name": "total params",
@@ -2868,7 +2804,7 @@
         {
           "name": "serving GPUs",
           "value": 2,
-          "unit": "B200",
+          "unit": "H200, quantized",
           "basis": "vendor claim"
         }
       ],
@@ -2894,7 +2830,7 @@
         "Rebellions",
         "Samsung Foundry"
       ],
-      "summary": "Four compute chiplets joined by UCIe-Advanced on Samsung 4nm, with 144 GB of HBM3E. Rebellions claims H200-class output at lower power.",
+      "summary": "Four compute chiplets joined by UCIe-Advanced on Samsung SF4X, in CoWoS-S packaging, with 144 GB of HBM3E. Rebellions claims H200-class output at lower power.",
       "metrics": [
         {
           "name": "HBM3E",
@@ -2905,7 +2841,8 @@
       ],
       "sources": [
         "sth-rebel-quad",
-        "th-isscc-rebel100"
+        "th-isscc-rebel100",
+        "rebellions-squeezebits"
       ],
       "verified_on": "2026-12-28",
       "regions": [
@@ -2915,43 +2852,21 @@
         "avoids_hbm": false,
         "memory": "HBM3E 144 GB"
       },
-      "caveat": "Performance claims are the vendor's; reported board power ranges from about 300 W to 600 W."
-    },
-    {
-      "id": "rebellions-squeezebits",
-      "lane": "korean-stack",
-      "label": "Rebellions buys SqueezeBits",
-      "date": "2026-06-30",
-      "date_precision": "day",
-      "date_status": "confirmed",
-      "kind": "event",
-      "actors": [
-        "Rebellions",
-        "SqueezeBits"
-      ],
-      "summary": "Adds model compression and serving software to the NPU business; the two had run vLLM workshops together.",
-      "metrics": [],
-      "sources": [
-        "rebellions-squeezebits"
-      ],
-      "verified_on": "2026-12-28",
-      "regions": [
-        "KR"
-      ]
+      "caveat": "Performance claims are the vendor's; reported board power ranges from about 300 W to 600 W. Rebellions bought SqueezeBits (compression and vLLM serving software) on 2026-06-30 to build out the software side."
     },
     {
       "id": "rngd",
       "lane": "korean-stack",
       "label": "FuriosaAI RNGD",
-      "date": "2026-01",
-      "date_precision": "month",
+      "date": "2024-08-26",
+      "date_precision": "day",
       "date_status": "confirmed",
       "kind": "product",
       "actors": [
         "FuriosaAI",
         "TSMC"
       ],
-      "summary": "Inference card on TSMC 5nm with two HBM3 stacks (48 GB). In mass production since Jan 2026; customers include LG, Samsung SDS and Upstage.",
+      "summary": "Tensor-contraction inference chip on TSMC 5nm: 256 MB on-chip SRAM plus 48 GB of HBM3 at 1.5 TB/s. Unveiled at Hot Chips 2024; LG (for EXAONE), Samsung SDS and Upstage are named customers.",
       "metrics": [
         {
           "name": "cards 2026",
@@ -2967,6 +2882,8 @@
         }
       ],
       "sources": [
+        "furiosa-rngd-hc2024",
+        "eenews-rngd",
         "furiosa-series-d",
         "ktd-rngd-hbm"
       ],
@@ -2977,7 +2894,18 @@
       "supply_chain": {
         "avoids_hbm": false,
         "memory": "HBM3 48 GB"
-      }
+      },
+      "caveat": "Mass production began in Jan 2026, about 17 months after the unveiling. Unit plans (20,000 in 2026, 40,000+ in 2027) are the company's.",
+      "corrections": [
+        {
+          "on": "2026-12-28",
+          "field": "date",
+          "was": "2026-01",
+          "now": "2024-08-26",
+          "source": "furiosa-rngd-hc2024",
+          "note": "Dated to first release; mass production moved to the caveat (editor review, PR #12)."
+        }
+      ]
     },
     {
       "id": "furiosa-gen3",
@@ -2991,11 +2919,11 @@
         "FuriosaAI",
         "Broadcom"
       ],
-      "summary": "2nm accelerator developed with Broadcom, funded by the $620M Series D (Oct 2026, $2.9B valuation; the state National Growth Fund put in $280M).",
+      "summary": "Third-generation accelerator on a 2nm process, developed with Broadcom. No memory type or date announced.",
       "metrics": [],
       "sources": [
-        "jpr-furiosa-series-d",
-        "tnw-furiosa-series-d"
+        "beinsure-furiosa",
+        "jpr-furiosa-series-d"
       ],
       "verified_on": "2026-12-28",
       "regions": [
@@ -3006,7 +2934,7 @@
         "to": "2028-12"
       },
       "board_date": "2027-12",
-      "caveat": "No launch date announced. The window is a placement hint, not a forecast."
+      "caveat": "Funded by the $620M Series D (Oct 2026; the state National Growth Fund put in $280M). The window is a placement hint, not a forecast."
     },
     {
       "id": "samsung-hbm-pim",
@@ -3064,11 +2992,11 @@
       "date": "2026-08",
       "date_precision": "month",
       "date_status": "confirmed",
-      "kind": "product",
+      "kind": "expected",
       "actors": [
         "Samsung"
       ],
-      "summary": "First LPDDR-based PIM. On Samsung's own edge SoC running an LLM: 2.28x faster inference and 3.01x token throughput versus plain LPDDR5X.",
+      "summary": "The industry's first LPDDR5X-PIM, at the validation stage. On an unnamed edge accelerator running an LLM: 2.28x faster inference and 3.01x token throughput versus plain LPDDR5X.",
       "metrics": [
         {
           "name": "token throughput",
@@ -3089,7 +3017,8 @@
       "supply_chain": {
         "avoids_hbm": true,
         "memory": "LPDDR5X-PIM"
-      }
+      },
+      "caveat": "Vendor results. Outputs still differ slightly from the baseline and accuracy is being tuned."
     },
     {
       "id": "dx-m2",
@@ -3103,7 +3032,7 @@
         "DeepX",
         "Samsung Foundry"
       ],
-      "summary": "Edge NPU taped out on Samsung 2nm (SF2P): 80 TOPS at about 5 W on LPDDR5X (153.6 GB/s), aimed at 20-100B models, under $50. First silicon by Mar 2027.",
+      "summary": "Edge NPU taped out on Samsung 2nm (SF2P) with Samsung LPDDR5X-PIM: 80 TOPS at about 5 W, aimed at 20-100B models, under $50. First silicon Mar 2027; initial shipments Q4 2027, full production 2028.",
       "metrics": [
         {
           "name": "compute",
@@ -3118,16 +3047,15 @@
           "basis": "vendor claim, design target"
         },
         {
-          "name": "bandwidth",
-          "value": 153.6,
-          "unit": "GB/s",
-          "basis": "vendor claim"
+          "name": "PIM speedup, Llama 3.1 8B",
+          "value": 6.7,
+          "unit": "x tokens/s at 2.7x power",
+          "basis": "vendor claim, simulation"
         }
       ],
       "sources": [
         "jpr-dx-m2",
-        "dealroom-dx-m2",
-        "eetj-dx-m2"
+        "dealroom-dx-m2"
       ],
       "verified_on": "2026-12-28",
       "regions": [
@@ -3135,9 +3063,9 @@
       ],
       "supply_chain": {
         "avoids_hbm": true,
-        "memory": "LPDDR5X"
+        "memory": "LPDDR5X-PIM"
       },
-      "caveat": "Tape-out only. All performance figures are pre-silicon targets."
+      "caveat": "Tape-out only. All performance figures are pre-silicon; DeepX says they must be verified on first silicon."
     },
     {
       "id": "ap-npu-pim",
@@ -3148,7 +3076,7 @@
       "date_status": "speculative",
       "kind": "adjacent_possible",
       "actors": [],
-      "summary": "Move the decode-time matrix-vector work into LPDDR5X-PIM and leave the NPU for the rest. DeepX simulates 6.7x tokens/s on Llama 3.1-8B.",
+      "summary": "Move the decode-time matrix-vector work into LPDDR memory with compute in it, and leave the NPU for the rest: an edge path to LLM inference with no HBM.",
       "metrics": [],
       "sources": [],
       "verified_on": "2026-12-28",
@@ -3156,8 +3084,8 @@
         "KR"
       ],
       "combines": [
-        "dx-m2",
-        "samsung-lpddr5x-pim"
+        "samsung-lpddr5x-pim",
+        "dx-m2"
       ],
       "window": {
         "from": "2027-07",
@@ -3165,7 +3093,7 @@
       },
       "board_date": "2028-03",
       "why_now": "Both parts come from Korean firms on one foundry, and PIM targets exactly the memory-bound decode step.",
-      "catch": "The 6.7x is a simulation. PIM needs software that splits kernels between NPU and memory, and only Samsung sells LPDDR5X-PIM."
+      "catch": "PIM needs software that splits kernels between NPU and memory, and only Samsung sells LPDDR5X-PIM. DX-M2 is the first design but has no silicon yet."
     },
     {
       "id": "sk-hbm4-rubin",
@@ -3222,6 +3150,40 @@
         "memory": "HBF (NAND)"
       },
       "caveat": "Sandisk targeted HBF samples in 2H 2026 and first inference devices in early 2027; not yet checked whether samples shipped."
+    },
+    {
+      "id": "samsung-hbm4",
+      "lane": "memory-supply",
+      "label": "Samsung HBM4 for Vera Rubin",
+      "date": "2026-Q1",
+      "date_precision": "quarter",
+      "date_status": "estimated",
+      "kind": "product",
+      "actors": [
+        "Samsung",
+        "Nvidia"
+      ],
+      "summary": "Named an HBM4 supplier for Nvidia Vera Rubin alongside SK hynix, with shipments from about March 2026. TrendForce projects Samsung at 28% of 2026 HBM bit output, SK hynix at 50%.",
+      "metrics": [
+        {
+          "name": "HBM bit share 2026",
+          "value": 28,
+          "unit": "%",
+          "basis": "reported, TrendForce projection"
+        }
+      ],
+      "sources": [
+        "trendforce-hbm4-suppliers"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "KR"
+      ],
+      "supply_chain": {
+        "avoids_hbm": false,
+        "memory": "HBM4"
+      },
+      "caveat": "Supplier lists and shares come from industry sources, not Samsung or Nvidia."
     }
   ],
   "edges": [
@@ -3854,30 +3816,10 @@
       "type": "enables"
     },
     {
-      "id": "kr-sovereign-program--builds_on--kr-dokpamo-phase2",
-      "from": "kr-sovereign-program",
-      "to": "kr-dokpamo-phase2",
-      "type": "builds_on"
-    },
-    {
-      "id": "rngd--runs_on--k-exaone",
-      "from": "rngd",
-      "to": "k-exaone",
-      "type": "runs_on",
-      "note": "LG is a named RNGD customer for EXAONE"
-    },
-    {
       "id": "rngd--builds_on--furiosa-gen3",
       "from": "rngd",
       "to": "furiosa-gen3",
       "type": "builds_on"
-    },
-    {
-      "id": "rebel-quad--enables--rebellions-squeezebits",
-      "from": "rebel-quad",
-      "to": "rebellions-squeezebits",
-      "type": "enables",
-      "note": "Software for the NPU line"
     },
     {
       "id": "samsung-hbm-pim--builds_on--samsung-lpddr5x-pim",
@@ -3886,16 +3828,20 @@
       "type": "builds_on"
     },
     {
-      "id": "dx-m2--would_combine--ap-npu-pim",
-      "from": "dx-m2",
-      "to": "ap-npu-pim",
-      "type": "would_combine"
-    },
-    {
       "id": "samsung-lpddr5x-pim--would_combine--ap-npu-pim",
       "from": "samsung-lpddr5x-pim",
       "to": "ap-npu-pim",
       "type": "would_combine"
+    },
+    {
+      "id": "dx-m2--realizes--ap-npu-pim",
+      "from": "dx-m2",
+      "to": "ap-npu-pim",
+      "type": "realizes",
+      "note": "Partly: taped out with LPDDR5X-PIM, not yet shipped",
+      "sources": [
+        "jpr-dx-m2"
+      ]
     }
   ],
   "story": [
@@ -5178,20 +5124,6 @@
       "date": "2026-09-01"
     },
     {
-      "id": "mt-dokpamo-scores",
-      "title": "Dokpamo second-evaluation scores released",
-      "url": "https://www.mt.co.kr/index.php/en/tech/2026/08/27/2026082720014296593",
-      "publisher": "Money Today",
-      "date": "2026-08-27"
-    },
-    {
-      "id": "fnnews-dokpamo-phase3",
-      "title": "Third Dokpamo evaluation early next year; final two teams",
-      "url": "https://www.fnnews.com/news/202608181108484327",
-      "publisher": "Financial News",
-      "date": "2026-08-18"
-    },
-    {
       "id": "arxiv-2601.09200",
       "title": "A.X K1 Technical Report",
       "url": "https://arxiv.org/abs/2601.09200",
@@ -5238,7 +5170,7 @@
       "title": "Solar Open 2 Technical Report",
       "url": "https://arxiv.org/abs/2607.20062",
       "publisher": "Upstage",
-      "date": "2026-07-27"
+      "date": "2026-07-22"
     },
     {
       "id": "kt-solar-open-2",
@@ -5287,14 +5219,7 @@
       "title": "FuriosaAI raises $620 million for RNGD",
       "url": "https://www.jonpeddie.com/news/furiosaai-raises-620-million-for-rngd/",
       "publisher": "Jon Peddie Research",
-      "date": "2026-10"
-    },
-    {
-      "id": "tnw-furiosa-series-d",
-      "title": "FuriosaAI raises $620m at a $2.9bn valuation",
-      "url": "https://thenextweb.com/news/furiosaai-series-d-620m-2-9bn-valuation",
-      "publisher": "The Next Web",
-      "date": "2026-10"
+      "date": "2026-10-29"
     },
     {
       "id": "ktd-rngd-hbm",
@@ -5346,13 +5271,6 @@
       "date": "2026-11"
     },
     {
-      "id": "eetj-dx-m2",
-      "title": "DEEPX at CES 2026: 80 TOPS under 5 W",
-      "url": "https://eetimes.itmedia.co.jp/ee/articles/2601/23/news067.html",
-      "publisher": "EE Times Japan",
-      "date": "2026-01-23"
-    },
-    {
       "id": "trendforce-hbm4-share",
       "title": "SK hynix reportedly to supply about two-thirds of NVIDIA HBM4",
       "url": "https://www.trendforce.com/news/2026/01/28/news-sk-hynix-reportedly-to-supply-about-two-thirds-of-nvidia-hbm4-samsung-targets-early-delivery/",
@@ -5372,6 +5290,55 @@
       "url": "https://www.sandisk.com/company/newsroom/blogs/2025/scaling-beyond-the-wall-inside-sandisks-high-bandwidth-flash-for-ai",
       "publisher": "Sandisk",
       "date": "2025-08"
+    },
+    {
+      "id": "hf-k-exaone",
+      "title": "K-EXAONE-236B-A23B model card",
+      "url": "https://huggingface.co/LGAI-EXAONE/K-EXAONE-236B-A23B",
+      "publisher": "LG AI Research",
+      "date": "2026-01"
+    },
+    {
+      "id": "vllm-exaone-mtp",
+      "title": "vLLM exaone_moe_mtp (speculative decoding)",
+      "url": "https://docs.vllm.ai/en/v0.35.0/api/vllm/model_executor/models/exaone_moe_mtp/",
+      "publisher": "vLLM",
+      "date": null
+    },
+    {
+      "id": "hf-k-exaone-2",
+      "title": "K-EXAONE-2.0-750B-A37B model card",
+      "url": "https://huggingface.co/LGAI-EXAONE/K-EXAONE-2.0-750B-A37B",
+      "publisher": "LG AI Research",
+      "date": "2026-07-31"
+    },
+    {
+      "id": "furiosa-rngd-hc2024",
+      "title": "FuriosaAI unveils RNGD at Hot Chips 2024",
+      "url": "https://furiosa.ai/blog/furiosaai-rngd-hot-chips-2024",
+      "publisher": "FuriosaAI",
+      "date": "2024-08-26"
+    },
+    {
+      "id": "eenews-rngd",
+      "title": "FuriosaAI unveils power-efficient AI processor at Hot Chips",
+      "url": "https://www.eenewseurope.com/en/furiosaai-unveils-power-efficient-ai-processor-at-hot-chips/",
+      "publisher": "eeNews Europe",
+      "date": "2024-08"
+    },
+    {
+      "id": "beinsure-furiosa",
+      "title": "FuriosaAI raises $620 mn in Series D at $2.9 bn valuation",
+      "url": "https://beinsure.com/news/furiosaai-raises-620mn-in-series-d/",
+      "publisher": "Beinsure",
+      "date": "2026-10"
+    },
+    {
+      "id": "trendforce-hbm4-suppliers",
+      "title": "Samsung, SK hynix reportedly tapped as NVIDIA Rubin HBM4 suppliers",
+      "url": "https://www.trendforce.com/news/2026/03/09/news-samsung-sk%e2%80%afhynix-reportedly-tapped-as-nvidia-rubin-hbm4-suppliers-shipments-could-start-in-march/",
+      "publisher": "TrendForce",
+      "date": "2026-03-09"
     }
   ]
 }
