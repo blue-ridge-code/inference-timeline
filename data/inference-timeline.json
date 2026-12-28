@@ -4136,6 +4136,267 @@
         "US"
       ],
       "caveat": "Cloudflare's claim to beat Jev on 7 of 10 tests is its own."
+    },
+    {
+      "id": "hisparse",
+      "lane": "sparse",
+      "label": "HiSparse (sparse KV offload)",
+      "date": "2026-04-10",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "product",
+      "actors": [
+        "Stanford",
+        "SGLang"
+      ],
+      "summary": "Keeps a sparse-attention model's full KV cache in host memory and fetches only the selected blocks each step. Merged into SGLang; up to 4.7x peak long-context throughput across DSA, NSA and Quest.",
+      "metrics": [
+        {
+          "name": "peak long-context throughput",
+          "value": 4.7,
+          "unit": "x (up to)",
+          "basis": "authors' claim"
+        }
+      ],
+      "sources": [
+        "lmsys-hisparse",
+        "arxiv-2608.07009"
+      ],
+      "regions": [
+        "US"
+      ],
+      "caveat": "Frees HBM capacity rather than cutting bytes read per step; the indexer keys stay in HBM. Modest overhead at low concurrency.",
+      "verified_on": "2026-12-28"
+    },
+    {
+      "id": "ap-sparse-kv-pool",
+      "lane": "convergence",
+      "label": "Sparse KV in a pooled memory tier",
+      "date": null,
+      "date_precision": "window",
+      "date_status": "speculative",
+      "kind": "adjacent_possible",
+      "actors": [],
+      "summary": "Keep the whole KV cache in a cheap pooled tier (CXL, SOCAMM, DDR pools) and pull only top-k blocks per step, so HBM holds weights and a hot buffer.",
+      "why_now": "HiSparse already does it with host memory; a pilot with Netpreme X-Mem stand-ins cut time per output token 49% at a 20% miss rate and 64% at 40%.",
+      "catch": "The link becomes the bottleneck, fetches wait for top-k, and each miss adds link-traffic energy no source has measured; X-Mem silicon has no date.",
+      "combines": [
+        "dsa",
+        "socamm2"
+      ],
+      "sources": [
+        "lmsys-xm-sparse",
+        "arxiv-2608.07009"
+      ],
+      "window": {
+        "from": "2027-01",
+        "to": "2028-06"
+      },
+      "board_date": "2027-06",
+      "caveat": "Ranked in \"Crossing the inference lanes\" (lane-crossing study, 2026-12-28). Rank 1 of 8; evidence tier PARTS SHIPPING (host-memory form). The window is a placement hint, not a forecast.",
+      "verified_on": "2026-12-28",
+      "metrics": []
+    },
+    {
+      "id": "ap-small-writes-big-judges",
+      "lane": "convergence",
+      "label": "Small model writes, big model judges",
+      "date": null,
+      "date_precision": "window",
+      "date_status": "speculative",
+      "kind": "adjacent_possible",
+      "actors": [],
+      "summary": "A small model drafts the whole answer; the large model reads it once and accepts, edits or rejects, so the expensive model rarely decodes.",
+      "why_now": "RLM-Cascade (DeepSeek drafts, Claude Opus verifies) used the draft 88.8% of the time on 125 coding requests, with 45.8% lower API cost.",
+      "catch": "Lossy: wrong drafts that the judge accepts are unmeasured; tokens decoded by the large model are not reported. OpenAI retires its Predicted Outputs models on 2027-01-14.",
+      "combines": [
+        "jev-cascade",
+        "speculative"
+      ],
+      "sources": [
+        "arxiv-2606.22840"
+      ],
+      "window": {
+        "from": "2027-01",
+        "to": "2027-12"
+      },
+      "board_date": "2027-04",
+      "caveat": "Ranked in \"Crossing the inference lanes\" (lane-crossing study, 2026-12-28). Rank 2 of 8; evidence tier PROTOTYPE PUBLISHED. The window is a placement hint, not a forecast.",
+      "verified_on": "2026-12-28",
+      "metrics": []
+    },
+    {
+      "id": "ap-draft-expert-prefetch",
+      "lane": "convergence",
+      "label": "Draft-guided expert prefetch",
+      "date": null,
+      "date_precision": "window",
+      "date_status": "speculative",
+      "kind": "adjacent_possible",
+      "actors": [],
+      "summary": "The drafter's tokens predict which experts the target will use, so expert weights stream in from slower memory before they are needed.",
+      "why_now": "More than ten papers report 1.07x to about 2.5x on offloaded MoE models; SpecFit cut expert transfers per token from 73.4 to 57.2.",
+      "catch": "Gains are at batch one with experts offloaded; batching makes expert use dense. Rejected drafts still load experts. No serving stack has adopted it.",
+      "combines": [
+        "deepseekmoe",
+        "eagle-3"
+      ],
+      "sources": [
+        "arxiv-2610.15417",
+        "arxiv-2510.10302"
+      ],
+      "window": {
+        "from": "2027-01",
+        "to": "2028-06"
+      },
+      "board_date": "2027-09",
+      "caveat": "Ranked in \"Crossing the inference lanes\" (lane-crossing study, 2026-12-28). Rank 3 of 8; evidence tier PROTOTYPE PUBLISHED. The window is a placement hint, not a forecast.",
+      "verified_on": "2026-12-28",
+      "metrics": []
+    },
+    {
+      "id": "ap-diffusion-analog",
+      "lane": "convergence",
+      "label": "Diffusion models on analog chips",
+      "date": null,
+      "date_precision": "window",
+      "date_status": "speculative",
+      "kind": "adjacent_possible",
+      "actors": [],
+      "summary": "Run diffusion language models on analog in-memory chips: they commit tokens late, so analog weight noise hurts them less than ordinary models.",
+      "why_now": "On a 16-chip 28nm flash cluster, LLaDA-8B lost 10.5% on GSM8K under analog noise against 31.6% for Llama-3-8B (DATE 2027 paper).",
+      "catch": "Accuracy needs many denoising steps (64 to 512 steps: 410 to 3,150 mJ per answer); only linear layers ran on-chip; no analog language-model chip is on general sale.",
+      "combines": [
+        "llada",
+        "ms-aoc"
+      ],
+      "sources": [
+        "arxiv-2611.32223"
+      ],
+      "window": {
+        "from": "2028-01",
+        "to": "2029-12"
+      },
+      "board_date": "2028-06",
+      "caveat": "Ranked in \"Crossing the inference lanes\" (lane-crossing study, 2026-12-28). Rank 4 of 8; evidence tier PROTOTYPE PUBLISHED. The window is a placement hint, not a forecast.",
+      "verified_on": "2026-12-28",
+      "metrics": []
+    },
+    {
+      "id": "ap-sparse-attn-in-memory",
+      "lane": "convergence",
+      "label": "Sparse attention inside memory",
+      "date": null,
+      "date_precision": "window",
+      "date_status": "speculative",
+      "kind": "adjacent_possible",
+      "actors": [],
+      "summary": "Run token selection and attention over the KV cache inside processing-in-memory or logic-on-DRAM, so only selected entries or results leave the DRAM.",
+      "why_now": "STARC simulates 45-67% lower attention energy on HBM-PIM at a 1,024-token budget; Samsung LPDDR5X-PIM silicon exists and JEDEC LPDDR6-PIM is near completion.",
+      "catch": "Simulation only; no paper runs the DSA indexer in memory; capacity, row scatter and base-die heat limit it; MLA pushes attention toward compute-bound.",
+      "combines": [
+        "dsa",
+        "samsung-lpddr5x-pim",
+        "dmatrix-raptor"
+      ],
+      "sources": [
+        "arxiv-2505.05772"
+      ],
+      "window": {
+        "from": "2028-01",
+        "to": "2029-12"
+      },
+      "board_date": "2028-09",
+      "caveat": "Ranked in \"Crossing the inference lanes\" (lane-crossing study, 2026-12-28). Rank 5 of 8; evidence tier PAPER ONLY. The window is a placement hint, not a forecast.",
+      "verified_on": "2026-12-28",
+      "metrics": []
+    },
+    {
+      "id": "ap-ternary-rom",
+      "lane": "convergence",
+      "label": "Ternary weights in ROM or memory",
+      "date": null,
+      "date_precision": "window",
+      "date_status": "speculative",
+      "kind": "adjacent_possible",
+      "actors": [],
+      "summary": "Store ternary (-1, 0, +1) weights as dense ROM or in-memory arrays where multiplies become add, subtract or skip, so weight bytes never cross a bus.",
+      "why_now": "BitROM reports 20.8 TOPS/W at 65nm; Ankhdjet, an open hardwired-ternary compiler, has test silicon due in 2027.",
+      "catch": "Against 4-bit weights the gain is about 2.5x, not 10x; the largest confirmed dense ternary model is 8B and trails 16-bit models; no ternary ROM silicon measured yet.",
+      "combines": [
+        "bitnet-2b4t",
+        "taalas-hc1"
+      ],
+      "sources": [
+        "arxiv-2509.08542",
+        "arxiv-2608.26206"
+      ],
+      "window": {
+        "from": "2028-01",
+        "to": "2029-12"
+      },
+      "board_date": "2029-01",
+      "caveat": "Ranked in \"Crossing the inference lanes\" (lane-crossing study, 2026-12-28). Rank 6 of 8; evidence tier PAPER ONLY. The window is a placement hint, not a forecast.",
+      "verified_on": "2026-12-28",
+      "metrics": []
+    },
+    {
+      "id": "ap-hardwired-recurrent",
+      "lane": "convergence",
+      "label": "Hardwired recurrent hybrid",
+      "date": null,
+      "date_precision": "window",
+      "date_status": "speculative",
+      "kind": "adjacent_possible",
+      "actors": [],
+      "summary": "Etch a mostly linear-attention or state-space model into silicon: weights cost no memory traffic and recurrent layers keep a fixed-size state in on-chip SRAM.",
+      "why_now": "Both halves exist: hardwired chips (HC1 in beta) and SSM accelerators (MARCA, simulated); ReplaySSM shows state handling can be cut further.",
+      "catch": "Remaining full-attention layers still grow a gigabyte-scale cache; pure recurrent models trail on recall; HC2 slipped and no AMD statement covers recurrent models.",
+      "combines": [
+        "taalas-hc2",
+        "gated-deltanet"
+      ],
+      "sources": [
+        "arxiv-2409.11440",
+        "nvidia-replayssm"
+      ],
+      "window": {
+        "from": "2027-07",
+        "to": "2029-06"
+      },
+      "board_date": "2028-06",
+      "caveat": "Ranked in \"Crossing the inference lanes\" (lane-crossing study, 2026-12-28). Rank 7 of 8; evidence tier R&D IN PROCESS. The window is a placement hint, not a forecast.",
+      "verified_on": "2026-12-28",
+      "metrics": []
+    },
+    {
+      "id": "ap-hardwired-drafter",
+      "lane": "convergence",
+      "label": "Hardwired drafter, programmable verifier",
+      "date": null,
+      "date_precision": "window",
+      "date_status": "speculative",
+      "kind": "adjacent_possible",
+      "actors": [],
+      "summary": "An etched small model drafts tokens cheaply; a programmable HBM chip verifies them. A stale drafter costs speed, not correctness.",
+      "why_now": "HC1 etches Llama 3.1 8B, already used as a drafter for Llama 3.1 405B in the literature; Exstill projects up to 6.6x from fixed-datapath drafters (pre-silicon).",
+      "catch": "Acceptance collapses when targets are fine-tuned (4.34 to 1.17 tokens in one study) or change tokenizer; gains shrink at high batch. No project, paper or statement found.",
+      "combines": [
+        "taalas-hc1",
+        "speculative"
+      ],
+      "sources": [
+        "arxiv-2611.18859",
+        "arxiv-2603.09527"
+      ],
+      "window": {
+        "from": "2028-01",
+        "to": "2029-12"
+      },
+      "board_date": "2029-06",
+      "caveat": "Ranked in \"Crossing the inference lanes\" (lane-crossing study, 2026-12-28). Rank 8 of 8; evidence tier SPECULATION. The window is a placement hint, not a forecast.",
+      "verified_on": "2026-12-28",
+      "metrics": []
     }
   ],
   "edges": [
@@ -4924,6 +5185,124 @@
       "from": "jev",
       "to": "clef",
       "type": "builds_on"
+    },
+    {
+      "id": "dsa--would_combine--ap-sparse-kv-pool",
+      "from": "dsa",
+      "to": "ap-sparse-kv-pool",
+      "type": "would_combine"
+    },
+    {
+      "id": "socamm2--would_combine--ap-sparse-kv-pool",
+      "from": "socamm2",
+      "to": "ap-sparse-kv-pool",
+      "type": "would_combine"
+    },
+    {
+      "id": "jev-cascade--would_combine--ap-small-writes-big-judges",
+      "from": "jev-cascade",
+      "to": "ap-small-writes-big-judges",
+      "type": "would_combine"
+    },
+    {
+      "id": "speculative--would_combine--ap-small-writes-big-judges",
+      "from": "speculative",
+      "to": "ap-small-writes-big-judges",
+      "type": "would_combine"
+    },
+    {
+      "id": "deepseekmoe--would_combine--ap-draft-expert-prefetch",
+      "from": "deepseekmoe",
+      "to": "ap-draft-expert-prefetch",
+      "type": "would_combine"
+    },
+    {
+      "id": "eagle-3--would_combine--ap-draft-expert-prefetch",
+      "from": "eagle-3",
+      "to": "ap-draft-expert-prefetch",
+      "type": "would_combine"
+    },
+    {
+      "id": "llada--would_combine--ap-diffusion-analog",
+      "from": "llada",
+      "to": "ap-diffusion-analog",
+      "type": "would_combine"
+    },
+    {
+      "id": "ms-aoc--would_combine--ap-diffusion-analog",
+      "from": "ms-aoc",
+      "to": "ap-diffusion-analog",
+      "type": "would_combine"
+    },
+    {
+      "id": "dsa--would_combine--ap-sparse-attn-in-memory",
+      "from": "dsa",
+      "to": "ap-sparse-attn-in-memory",
+      "type": "would_combine"
+    },
+    {
+      "id": "samsung-lpddr5x-pim--would_combine--ap-sparse-attn-in-memory",
+      "from": "samsung-lpddr5x-pim",
+      "to": "ap-sparse-attn-in-memory",
+      "type": "would_combine"
+    },
+    {
+      "id": "dmatrix-raptor--would_combine--ap-sparse-attn-in-memory",
+      "from": "dmatrix-raptor",
+      "to": "ap-sparse-attn-in-memory",
+      "type": "would_combine"
+    },
+    {
+      "id": "bitnet-2b4t--would_combine--ap-ternary-rom",
+      "from": "bitnet-2b4t",
+      "to": "ap-ternary-rom",
+      "type": "would_combine"
+    },
+    {
+      "id": "taalas-hc1--would_combine--ap-ternary-rom",
+      "from": "taalas-hc1",
+      "to": "ap-ternary-rom",
+      "type": "would_combine"
+    },
+    {
+      "id": "taalas-hc2--would_combine--ap-hardwired-recurrent",
+      "from": "taalas-hc2",
+      "to": "ap-hardwired-recurrent",
+      "type": "would_combine"
+    },
+    {
+      "id": "gated-deltanet--would_combine--ap-hardwired-recurrent",
+      "from": "gated-deltanet",
+      "to": "ap-hardwired-recurrent",
+      "type": "would_combine"
+    },
+    {
+      "id": "taalas-hc1--would_combine--ap-hardwired-drafter",
+      "from": "taalas-hc1",
+      "to": "ap-hardwired-drafter",
+      "type": "would_combine"
+    },
+    {
+      "id": "speculative--would_combine--ap-hardwired-drafter",
+      "from": "speculative",
+      "to": "ap-hardwired-drafter",
+      "type": "would_combine"
+    },
+    {
+      "id": "hisparse--realizes--ap-sparse-kv-pool",
+      "from": "hisparse",
+      "to": "ap-sparse-kv-pool",
+      "type": "realizes",
+      "note": "Partly: host memory, not a pooled tier",
+      "sources": [
+        "lmsys-hisparse"
+      ]
+    },
+    {
+      "id": "dsa--enables--hisparse",
+      "from": "dsa",
+      "to": "hisparse",
+      "type": "enables"
     }
   ],
   "story": [
@@ -6855,6 +7234,104 @@
       "url": "https://www.beri.net/article/cloudflare-clef-amazon-strands-decider-open-weight-decision-models-vs-jev-benchmarks-pricing",
       "publisher": "BERI",
       "date": "2026-10"
+    },
+    {
+      "id": "arxiv-2608.07009",
+      "title": "HiSparse: sparse-attention KV offload to host memory",
+      "url": "https://arxiv.org/abs/2608.07009",
+      "publisher": "Stanford",
+      "date": "2026-08"
+    },
+    {
+      "id": "lmsys-hisparse",
+      "title": "SGLang HiSparse",
+      "url": "https://lmsys.org/blog/2026-04-10-sglang-hisparse",
+      "publisher": "LMSYS",
+      "date": "2026-04-10"
+    },
+    {
+      "id": "lmsys-xm-sparse",
+      "title": "XM-Sparse: SGLang HiSparse + Netpreme X-Mem",
+      "url": "https://lmsys.org/blog/2026-11-04-xm-sparse/",
+      "publisher": "LMSYS / Netpreme",
+      "date": "2026-11-04"
+    },
+    {
+      "id": "arxiv-2606.22840",
+      "title": "RLM-Cascade",
+      "url": "https://arxiv.org/abs/2606.22840",
+      "publisher": "arXiv",
+      "date": "2026-06-22"
+    },
+    {
+      "id": "arxiv-2610.15417",
+      "title": "SpecFit",
+      "url": "https://arxiv.org/pdf/2610.15417",
+      "publisher": "arXiv",
+      "date": "2026-10"
+    },
+    {
+      "id": "arxiv-2510.10302",
+      "title": "SP-MoE",
+      "url": "https://arxiv.org/abs/2510.10302",
+      "publisher": "arXiv",
+      "date": "2025-10"
+    },
+    {
+      "id": "arxiv-2611.32223",
+      "title": "Beyond Autoregression: Diffusion Language Model is All Analog In-Memory Computing Need",
+      "url": "https://arxiv.org/abs/2611.32223",
+      "publisher": "arXiv (DATE 2027)",
+      "date": "2026-11-24"
+    },
+    {
+      "id": "arxiv-2505.05772",
+      "title": "STARC",
+      "url": "https://arxiv.org/abs/2505.05772",
+      "publisher": "arXiv",
+      "date": "2025-05"
+    },
+    {
+      "id": "arxiv-2509.08542",
+      "title": "BitROM",
+      "url": "https://arxiv.org/abs/2509.08542",
+      "publisher": "ASP-DAC 2026",
+      "date": "2025-09-10"
+    },
+    {
+      "id": "arxiv-2608.26206",
+      "title": "Ankhdjet: an open compiler for hardwired ternary chips",
+      "url": "https://arxiv.org/abs/2608.26206",
+      "publisher": "arXiv",
+      "date": "2026-08"
+    },
+    {
+      "id": "arxiv-2409.11440",
+      "title": "MARCA",
+      "url": "https://arxiv.org/abs/2409.11440",
+      "publisher": "ICCAD 2024",
+      "date": "2024-09"
+    },
+    {
+      "id": "nvidia-replayssm",
+      "title": "ReplaySSM: rethinking state storage for faster hybrid model decoding",
+      "url": "https://developer.nvidia.com/blog/replayssm-rethinking-state-storage-for-faster-hybrid-model-decoding/",
+      "publisher": "Nvidia / Dao AI Lab",
+      "date": "2026-10-12"
+    },
+    {
+      "id": "arxiv-2611.18859",
+      "title": "Exstill",
+      "url": "https://arxiv.org/abs/2611.18859",
+      "publisher": "arXiv",
+      "date": "2026-11"
+    },
+    {
+      "id": "arxiv-2603.09527",
+      "title": "EDA: drafter adaptation after target fine-tuning",
+      "url": "https://arxiv.org/html/2603.09527v1",
+      "publisher": "arXiv",
+      "date": "2026-03"
     }
   ]
 }

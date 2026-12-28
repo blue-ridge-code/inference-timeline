@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Lane-crossing study
+- Added eight adjacent-possible nodes from crossing the technique lanes (see `docs/research/lane-crossing.md`), each with its combining inputs, and HiSparse (sparse KV offload, in SGLang) as a partial realization of the first. 14 sources added. No predictions added.
+
+### Site
+- The timeline's horizontal scrollbar now stays pinned to the bottom of the screen.
+
 ### Chips and harness (D-020)
 - Added custom HBM accelerators: Google TPU Ironwood and TPU 8i, AWS Trainium3 and Trainium4, Microsoft Maia 200 and Maia 300, Meta MTIA 450 and 500. Added Google Tensor G5 to the LPDDR lane with a community benchmark showing decode barely gains from the TPU.
 - SRAM-first: split the combined Groq/Cerebras node into GroqChip 1 and Cerebras WSE-3 (old id kept as an umbrella), added Cerebras CS-4 and Groq 3 LPX production; corrected Groq 3, the Nvidia-Groq deal, Trainium3SR (512 GB SRAM is per rack; KV in DDR5) and Positron (memory per chip), with corrections logged.
