@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Chips and harness (D-020)
+- Added custom HBM accelerators: Google TPU Ironwood and TPU 8i, AWS Trainium3 and Trainium4, Microsoft Maia 200 and Maia 300, Meta MTIA 450 and 500. Added Google Tensor G5 to the LPDDR lane with a community benchmark showing decode barely gains from the TPU.
+- SRAM-first: split the combined Groq/Cerebras node into GroqChip 1 and Cerebras WSE-3 (old id kept as an umbrella), added Cerebras CS-4 and Groq 3 LPX production; corrected Groq 3, the Nvidia-Groq deal, Trainium3SR (512 GB SRAM is per rack; KV in DDR5) and Positron (memory per chip), with corrections logged.
+- Added d-Matrix Raptor (compute bonded on custom DRAM) to *Compute in or on memory*, and Corsair's production status.
+- New lane *Harness: route, compress, decide*: FrugalGPT, LLMLingua, LLMLingua-2, RouteLLM, Jev, Jev-as-a-judge cascade, and open decision models (Clef, Strands Decider).
+
+### Lanes (D-019)
+- Lanes now describe technical approaches. Retired *Domestic Chinese stack* and *Korean NPUs and software*; their chips (Ascend 910B/950PR/950DT, DeepInfer, REBEL-Quad, RNGD, FuriosaAI Gen 3) moved to the new *Custom HBM accelerators* lane with region tags. *Processing in memory* is renamed *Compute in or on memory*.
+
+### Issue #11 results
+- Added Motif 3 (GDLA latent KV), SOCAMM2 for Vera Rubin, and HBM4E samples.
+- Updated DX-M2 (MPW prototype; volume target Q4 2027; slip noted), Samsung LPDDR5X-PIM (vendor-measured ~3x; sampling unconfirmed), HBF (samples slipped to 2027; OCP spec; correction logged), FuriosaAI Gen 3 (HBM4/4E; sampling 1H 2028).
+
 ### Korea tracker
 - Nodes may carry `regions` (ISO country codes), with names in `vocab.region`. The timeline has a **Region** filter (`?region=KR` in the URL), the detail panel shows the region, and the Add form takes regions.
 - Added 18 Korea-tagged nodes, 3 lanes (*Processing in memory*, *Korean NPUs and software*, *Memory supply (HBM, HBF)*), 16 edges and 32 sources: SKT A.X K1/K2, LG K-EXAONE 1 and 2, Upstage Solar Open 1 and 2, Rebellions REBEL-Quad, FuriosaAI RNGD and its third generation, Samsung and SK hynix PIM, DeepX DX-M2, Samsung and SK hynix HBM4, HBF, the sovereign model program, and one adjacent-possible node (edge NPU on PIM memory), partly realized by DX-M2. No predictions added. An editor review dropped the contest-score, data-centre and acquisition nodes as off-scope for an inference map.

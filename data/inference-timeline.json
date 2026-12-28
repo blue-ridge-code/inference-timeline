@@ -254,15 +254,6 @@
       "open_end": true
     },
     {
-      "id": "domestic",
-      "family": "hardware",
-      "name": "Domestic Chinese stack",
-      "question": "Ascend chips, domestic HBM, own software",
-      "order": 13,
-      "open_start": true,
-      "open_end": true
-    },
-    {
       "id": "photonic",
       "family": "hardware",
       "name": "Photonic & analog compute",
@@ -310,18 +301,9 @@
     {
       "id": "pim",
       "family": "hardware",
-      "name": "Processing in memory",
-      "question": "Do the matrix-vector math inside the DRAM",
+      "name": "Compute in or on memory",
+      "question": "Do the math inside the DRAM, or stack the compute directly on it",
       "order": 11.5,
-      "open_start": true,
-      "open_end": true
-    },
-    {
-      "id": "korean-stack",
-      "family": "hardware",
-      "name": "Korean NPUs and software",
-      "question": "Domestic inference chips (still on HBM) and their serving software",
-      "order": 13.5,
       "open_start": true,
       "open_end": true
     },
@@ -331,6 +313,24 @@
       "name": "Memory supply (HBM, HBF)",
       "question": "Who makes the memory most accelerators still need?",
       "order": 13.7,
+      "open_start": true,
+      "open_end": true
+    },
+    {
+      "id": "hbm-asic",
+      "family": "hardware",
+      "name": "Custom HBM accelerators",
+      "question": "Own silicon that still streams weights and cache from HBM",
+      "order": 13,
+      "open_start": true,
+      "open_end": true
+    },
+    {
+      "id": "harness",
+      "family": "decoding",
+      "name": "Harness: route, compress, decide",
+      "question": "Send the big model fewer tokens, or answer without generating",
+      "order": 6.5,
       "open_start": true,
       "open_end": true
     }
@@ -1414,7 +1414,7 @@
     {
       "id": "groq-cerebras",
       "lane": "sram",
-      "label": "Groq LPU / Cerebras WSE-3",
+      "label": "SRAM-first inference (Groq, Cerebras)",
       "date": "2024-03",
       "date_precision": "month",
       "date_status": "confirmed",
@@ -1423,7 +1423,7 @@
         "Groq",
         "Cerebras"
       ],
-      "summary": "Model weights in on-chip SRAM; WSE-3 holds 44 GB.",
+      "summary": "Model weights held in on-chip SRAM instead of HBM. Groq spreads a model across many small-SRAM chips; Cerebras uses one wafer with 44 GB. Detail is in the Groq LPU and Cerebras WSE-3 nodes.",
       "metrics": [],
       "sources": [
         "hpcwire-sram"
@@ -1437,26 +1437,38 @@
       "id": "groq-3",
       "lane": "sram",
       "label": "Nvidia Groq 3 LPU",
-      "date": "2026-03",
-      "date_precision": "month",
+      "date": "2026-03-16",
+      "date_precision": "day",
       "date_status": "confirmed",
       "kind": "product",
       "actors": [
         "NVIDIA"
       ],
-      "summary": "SRAM-dominant, HBM-free inference chip; LPX racks split inference.",
+      "summary": "Nvidia's LP30 chip from the Groq license, made by Samsung on 4nm with about 500 MB SRAM each. An LPX rack holds 256 of them: 128 GB SRAM at 40 PB/s plus 12 TB of DDR5, doing decode beside a Vera Rubin rack that does prefill. No HBM.",
       "metrics": [],
       "sources": [
         "ieee-groq3",
-        "techinsights-groq3"
+        "techinsights-groq3",
+        "th-groq3-lpx",
+        "dataconomy-groq3-samsung"
       ],
       "supply_chain": {
         "avoids_hbm": true,
-        "memory": "SRAM"
+        "memory": "SRAM + DDR5 (rack)"
       },
       "predictions": [
         "p-diffusion-sram",
         "p-split-supply"
+      ],
+      "corrections": [
+        {
+          "on": "2026-12-28",
+          "field": "date",
+          "was": "2026-03",
+          "now": "2026-03-16",
+          "source": "th-groq3-lpx",
+          "note": "Unveiled at GTC; precision raised to day."
+        }
       ]
     },
     {
@@ -1470,7 +1482,7 @@
       "actors": [
         "Amazon"
       ],
-      "summary": "Pairs Trainium3 (HBM, prefill) with a new SRAM decode chip; 512 GB SRAM and 41 PB/s aggregate claimed.",
+      "summary": "Pairs Trainium3 (HBM, prefill) with a new SRAM decode chip: about 4 GB SRAM per package and 512 GB per rack (SemiAnalysis). The KV cache sits in a DDR5 pool, so decode is SRAM plus DDR, not SRAM alone.",
       "metrics": [
         {
           "name": "Ergo output speed",
@@ -1482,11 +1494,13 @@
       "sources": [
         "wccftech-trn3sr",
         "aboutamazon-trn3sr",
-        "mwl-trn3sr-cerebras"
+        "mwl-trn3sr-cerebras",
+        "semianalysis-reinvent-2026",
+        "dcd-trn3sr"
       ],
       "supply_chain": {
         "avoids_hbm": true,
-        "memory": "SRAM (decode chip); Trainium3 prefill still uses HBM"
+        "memory": "SRAM + DDR5 KV pool (decode); Trainium3 prefill uses HBM"
       },
       "caveat": "SRAM takes roughly 5-6x the silicon area per bit of DRAM.",
       "corrections": [
@@ -1511,6 +1525,14 @@
           "was": "estimated",
           "now": "confirmed",
           "source": "aboutamazon-trn3sr"
+        },
+        {
+          "on": "2026-12-28",
+          "field": "summary",
+          "was": "512 GB SRAM and 41 PB/s aggregate claimed",
+          "now": "512 GB SRAM per rack; KV in DDR5",
+          "source": "semianalysis-reinvent-2026",
+          "note": "The 512 GB is per rack, not per chip."
         }
       ],
       "verified_on": "2026-12-15",
@@ -1532,12 +1554,14 @@
       "summary": "2 GB on-chip SRAM plus 256 GB commodity LPDDR5X.",
       "metrics": [],
       "sources": [
-        "substack-chipmap"
+        "substack-chipmap",
+        "hpcwire-corsair-prod"
       ],
       "supply_chain": {
         "avoids_hbm": true,
         "memory": "SRAM + LPDDR5X"
-      }
+      },
+      "caveat": "Corsair entered full production on 2026-06-09 and rack products became generally available on 2026-10-13, over a year after the Q2 2025 availability first promised."
     },
     {
       "id": "positron",
@@ -1550,15 +1574,28 @@
       "actors": [
         "Positron"
       ],
-      "summary": "LPDDR5x expandable over CXL from 864 GB to 2.3 TB per chip.",
+      "summary": "Asimov ASIC on TSMC N3P with 288-2,304 GB of LPDDR5X per chip; Titan systems link 4-8 chips. Tape-out targeted end 2026, production 2H 2027. The shipping Atlas system uses FPGAs.",
       "metrics": [],
       "sources": [
-        "register-positron"
+        "register-positron",
+        "siliconangle-positron-c",
+        "jpr-asimov"
       ],
       "supply_chain": {
         "avoids_hbm": true,
         "memory": "LPDDR5x"
-      }
+      },
+      "corrections": [
+        {
+          "on": "2026-12-28",
+          "field": "summary",
+          "was": "LPDDR5x expandable over CXL from 864 GB to 2.3 TB per chip",
+          "now": "288-2,304 GB LPDDR5X per chip",
+          "source": "siliconangle-positron-c",
+          "note": "Earlier capacity range had no primary source."
+        }
+      ],
+      "caveat": "All Asimov and Titan performance figures are pre-silicon vendor claims. Raised $875M (Series C) in Sep 2026."
     },
     {
       "id": "qualcomm",
@@ -1730,7 +1767,7 @@
     },
     {
       "id": "ascend-910b",
-      "lane": "domestic",
+      "lane": "hbm-asic",
       "label": "Ascend 910B",
       "date": "2023-08",
       "date_precision": "month",
@@ -1746,11 +1783,14 @@
         "reuters-910b"
       ],
       "verified_on": "2026-12-15",
-      "caveat": "Huawei never formally announced the 910B; the date is when orders and drivers surfaced (Baidu order, Aug 2023)."
+      "caveat": "Huawei never formally announced the 910B; the date is when orders and drivers surfaced (Baidu order, Aug 2023).",
+      "regions": [
+        "CN"
+      ]
     },
     {
       "id": "ascend-950pr-v4",
-      "lane": "domestic",
+      "lane": "hbm-asic",
       "label": "Ascend 950PR + DeepSeek-V4",
       "date": "2026-04",
       "date_precision": "month",
@@ -1769,11 +1809,14 @@
       "supply_chain": {
         "avoids_hbm": false,
         "memory": "domestic HBM"
-      }
+      },
+      "regions": [
+        "CN"
+      ]
     },
     {
       "id": "ascend-950dt",
-      "lane": "domestic",
+      "lane": "hbm-asic",
       "label": "160k Ascend 950DT order",
       "date": "2026-09-06",
       "date_precision": "day",
@@ -1794,11 +1837,14 @@
         "memory": "domestic HBM, 4 TB/s"
       },
       "verified_on": "2026-12-15",
-      "caveat": "Reported plan, not delivered; 950DT was slated to ship Q4 2026 and delivery may take over a year."
+      "caveat": "Reported plan, not delivered; 950DT was slated to ship Q4 2026 and delivery may take over a year.",
+      "regions": [
+        "CN"
+      ]
     },
     {
       "id": "deepinfer",
-      "lane": "domestic",
+      "lane": "hbm-asic",
       "label": "DeepInfer open-sourced",
       "date": "2026-10-20",
       "date_precision": "day",
@@ -1831,6 +1877,9 @@
       "verified_on": "2026-12-15",
       "predictions": [
         "p-split-supply"
+      ],
+      "regions": [
+        "CN"
       ]
     },
     {
@@ -2142,20 +2191,32 @@
       "id": "nvidia-groq-deal",
       "lane": "sram",
       "label": "Nvidia licenses Groq tech",
-      "date": "2025-12",
-      "date_precision": "month",
+      "date": "2025-12-24",
+      "date_precision": "day",
       "date_status": "confirmed",
       "kind": "event",
       "actors": [
         "NVIDIA",
         "Groq"
       ],
-      "summary": "About $20B deal to license Groq's inference technology and hire its leadership.",
+      "summary": "Non-exclusive license to Groq's inference technology plus hiring of its founders and most engineers; about $20B, as reported. Groq continues as an inference cloud.",
       "sources": [
-        "converge-groq"
+        "converge-groq",
+        "groq-nvidia-license",
+        "fierce-groq-ceo"
       ],
       "metrics": [],
-      "verified_on": "2026-12-15"
+      "verified_on": "2026-12-15",
+      "caveat": "The price was reported, not disclosed. US regulators are reported to be examining the deal. Sachin Gupta became Groq CEO on 2026-12-02.",
+      "corrections": [
+        {
+          "on": "2026-12-28",
+          "field": "date",
+          "was": "2025-12",
+          "now": "2025-12-24",
+          "source": "groq-nvidia-license"
+        }
+      ]
     },
     {
       "id": "amd-taalas-close",
@@ -2557,7 +2618,7 @@
     },
     {
       "id": "kr-sovereign-program",
-      "lane": "korean-stack",
+      "lane": "core",
       "label": "Sovereign foundation-model program",
       "date": "2025-08",
       "date_precision": "month",
@@ -2575,7 +2636,7 @@
       "regions": [
         "KR"
       ],
-      "caveat": "Context node. Its budget (about $350M) and roughly 3,000 rented H100-equivalents pay for training, not inference."
+      "caveat": "Context node. Its budget (about $350M) and roughly 3,000 rented H100-equivalents pay for training, not inference. Placed in the core lane as context; it is a funding program, not a technique."
     },
     {
       "id": "ax-k1",
@@ -2820,7 +2881,7 @@
     },
     {
       "id": "rebel-quad",
-      "lane": "korean-stack",
+      "lane": "hbm-asic",
       "label": "Rebellions REBEL-Quad (Rebel100)",
       "date": "2025-08-24",
       "date_precision": "day",
@@ -2856,7 +2917,7 @@
     },
     {
       "id": "rngd",
-      "lane": "korean-stack",
+      "lane": "hbm-asic",
       "label": "FuriosaAI RNGD",
       "date": "2024-08-26",
       "date_precision": "day",
@@ -2909,7 +2970,7 @@
     },
     {
       "id": "furiosa-gen3",
-      "lane": "korean-stack",
+      "lane": "hbm-asic",
       "label": "FuriosaAI third generation",
       "date": "2027",
       "date_precision": "window",
@@ -2919,10 +2980,11 @@
         "FuriosaAI",
         "Broadcom"
       ],
-      "summary": "Third-generation accelerator on a 2nm process, developed with Broadcom. No memory type or date announced.",
+      "summary": "Multi-die accelerator: a 2nm compute die with HBM4/HBM4E, packaged by Broadcom. Sampling targeted for 1H 2028.",
       "metrics": [],
       "sources": [
-        "beinsure-furiosa",
+        "bw-furiosa-broadcom",
+        "sedaily-furiosa-broadcom",
         "jpr-furiosa-series-d"
       ],
       "verified_on": "2026-12-28",
@@ -2930,10 +2992,10 @@
         "KR"
       ],
       "window": {
-        "from": "2027-07",
-        "to": "2028-12"
+        "from": "2028-01",
+        "to": "2028-06"
       },
-      "board_date": "2027-12",
+      "board_date": "2028-03",
       "caveat": "Funded by the $620M Series D (Oct 2026; the state National Growth Fund put in $280M). The window is a placement hint, not a forecast."
     },
     {
@@ -2996,19 +3058,27 @@
       "actors": [
         "Samsung"
       ],
-      "summary": "The industry's first LPDDR5X-PIM, at the validation stage. On an unnamed edge accelerator running an LLM: 2.28x faster inference and 3.01x token throughput versus plain LPDDR5X.",
+      "summary": "The industry's first LPDDR5X-PIM. Samsung measured 614 GB/s inside the memory against 76.8 GB/s at the pins, and 81.3 vs 27.0 tokens/s on Llama 3.1-8B (about 3x) on its own accelerator.",
       "metrics": [
         {
-          "name": "token throughput",
+          "name": "Llama 3.1-8B decode",
           "value": 3.01,
-          "unit": "x",
+          "unit": "x tokens/s",
+          "basis": "vendor claim, measured"
+        },
+        {
+          "name": "internal bandwidth",
+          "value": 614,
+          "unit": "GB/s",
           "basis": "vendor claim"
         }
       ],
       "sources": [
         "th-lpddr5x-pim",
         "sth-lpddr5x-pim",
-        "herald-lpddr5x-pim"
+        "herald-lpddr5x-pim",
+        "newstomato-pim-samples",
+        "zdnet-pim-deepx"
       ],
       "verified_on": "2026-12-28",
       "regions": [
@@ -3018,7 +3088,7 @@
         "avoids_hbm": true,
         "memory": "LPDDR5X-PIM"
       },
-      "caveat": "Vendor results. Outputs still differ slightly from the baseline and accuracy is being tuned."
+      "caveat": "Vendor measurements only. Sampling was expected in 2H 2026 but is unconfirmed, and there is no mass-production date. Made only by Samsung, customised for DeepX. Outputs still differ slightly from the baseline. Samsung's 2024 Mach-1 LPDDR inference chip has had no news since 2024."
     },
     {
       "id": "dx-m2",
@@ -3032,7 +3102,7 @@
         "DeepX",
         "Samsung Foundry"
       ],
-      "summary": "Edge NPU taped out on Samsung 2nm (SF2P) with Samsung LPDDR5X-PIM: 80 TOPS at about 5 W, aimed at 20-100B models, under $50. First silicon Mar 2027; initial shipments Q4 2027, full production 2028.",
+      "summary": "Edge NPU on Samsung 2nm (SF2P) with Samsung LPDDR5X-PIM: 80 TOPS at about 5 W, aimed at 20-100B models, under $50. Nov 2026 was a multi-project-wafer prototype hand-off; first silicon Mar 2027, volume target Q4 2027.",
       "metrics": [
         {
           "name": "compute",
@@ -3055,7 +3125,9 @@
       ],
       "sources": [
         "jpr-dx-m2",
-        "dealroom-dx-m2"
+        "dealroom-dx-m2",
+        "venturesquare-dx-m2",
+        "eetj-dx-m2"
       ],
       "verified_on": "2026-12-28",
       "regions": [
@@ -3065,7 +3137,7 @@
         "avoids_hbm": true,
         "memory": "LPDDR5X-PIM"
       },
-      "caveat": "Tape-out only. All performance figures are pre-silicon; DeepX says they must be verified on first silicon."
+      "caveat": "All performance figures are pre-silicon; the PIM gain is a DeepX simulation. The schedule has slipped about a year: in Jan 2026 DeepX said mass production would start at the end of 2026."
     },
     {
       "id": "ap-npu-pim",
@@ -3127,18 +3199,22 @@
       "id": "hbf",
       "lane": "memory-supply",
       "label": "High Bandwidth Flash (HBF)",
-      "date": "2027-Q1",
-      "date_precision": "quarter",
+      "date": "2027",
+      "date_precision": "year",
       "date_status": "expected",
       "kind": "expected",
       "actors": [
         "Sandisk",
         "SK hynix"
       ],
-      "summary": "NAND stacked like HBM: Sandisk claims HBM-like bandwidth at 8-16x the capacity. Sandisk and SK hynix signed an MoU to standardise it (Aug 2025).",
+      "summary": "NAND stacked like HBM, as a capacity tier for weights. Sandisk taped out the first die in Aug 2026 and targets inference product samples in 2027; an OCP spec (not JEDEC) came out the same month, with SK hynix as co-author.",
       "metrics": [],
       "sources": [
-        "sandisk-hbf"
+        "sandisk-hbf",
+        "storagereview-hbf-tapeout",
+        "trendforce-hbf-2027",
+        "trendforce-hbf-ocp",
+        "th-hbf-hotchips"
       ],
       "verified_on": "2026-12-28",
       "regions": [
@@ -3149,7 +3225,17 @@
         "avoids_hbm": true,
         "memory": "HBF (NAND)"
       },
-      "caveat": "Sandisk targeted HBF samples in 2H 2026 and first inference devices in early 2027; not yet checked whether samples shipped."
+      "caveat": "Volume estimates conflict: 2028 (analyst notes) to 2029-30 (Korean press). Replacing HBM with HBF cuts bandwidth; at Hot Chips 2026 it was described as a capacity tier, not cheap HBM. No device or customer announced.",
+      "corrections": [
+        {
+          "on": "2026-12-28",
+          "field": "date",
+          "was": "2027-Q1",
+          "now": "2027",
+          "source": "storagereview-hbf-tapeout",
+          "note": "Samples slipped from 2H 2026 to 2027 (issue #11)."
+        }
+      ]
     },
     {
       "id": "samsung-hbm4",
@@ -3184,6 +3270,872 @@
         "memory": "HBM4"
       },
       "caveat": "Supplier lists and shares come from industry sources, not Samsung or Nvidia."
+    },
+    {
+      "id": "motif-3",
+      "lane": "kv",
+      "label": "Motif 3 (GDLA)",
+      "date": "2026-08",
+      "date_precision": "month",
+      "date_status": "estimated",
+      "kind": "model",
+      "actors": [
+        "Motif Technologies"
+      ],
+      "summary": "314B MoE, 13.2B active. Grouped Differential Latent Attention caches keys and values as a 512-dim latent (like MLA) with differential heads; full attention every 4th layer, 128-token window on the rest. One MTP layer; NVFP4 weights.",
+      "metrics": [
+        {
+          "name": "total params",
+          "value": 314,
+          "unit": "B",
+          "basis": "authors' claim"
+        },
+        {
+          "name": "active params",
+          "value": 13.2,
+          "unit": "B",
+          "basis": "authors' claim"
+        },
+        {
+          "name": "KV latent",
+          "value": 512,
+          "unit": "dims",
+          "basis": "authors' claim"
+        },
+        {
+          "name": "KV per token, long context",
+          "value": 15,
+          "unit": "KiB at bf16",
+          "basis": "estimate (ours), assumes GDLA caches what MLA caches"
+        }
+      ],
+      "sources": [
+        "arxiv-2608.09119"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "KR"
+      ],
+      "caveat": "Final-weight release dates come from secondary sources. NC AI's VAETKI (Dec 2025) claimed a similar MLA plus local-global mix and 83% less KV memory, with no report and an unstated baseline."
+    },
+    {
+      "id": "socamm2",
+      "lane": "memory-supply",
+      "label": "SOCAMM2 for Vera Rubin",
+      "date": "2026-04-20",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "product",
+      "actors": [
+        "SK hynix",
+        "Samsung",
+        "Micron",
+        "Nvidia"
+      ],
+      "summary": "LPDDR5X server modules on Nvidia's Vera CPU: up to 1.5 TB per socket at about 1.2 TB/s, coherent with the GPU over NVLink-C2C. SK hynix began mass production of 192 GB modules in Apr 2026.",
+      "metrics": [
+        {
+          "name": "capacity per socket",
+          "value": 1.5,
+          "unit": "TB",
+          "basis": "vendor claim"
+        }
+      ],
+      "sources": [
+        "koreaherald-socamm2",
+        "nvidia-vera-guide",
+        "sammobile-socamm2"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "KR",
+        "US"
+      ],
+      "supply_chain": {
+        "avoids_hbm": true,
+        "memory": "LPDDR5X (SOCAMM2)"
+      },
+      "caveat": "Changes which memory holds overflow beyond HBM, not bytes per token. No Nvidia document assigns KV cache to it. Supply shares between Samsung, SK hynix and Micron are contested."
+    },
+    {
+      "id": "hbm4e",
+      "lane": "memory-supply",
+      "label": "HBM4E samples",
+      "date": "2026-06",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "expected",
+      "actors": [
+        "Samsung",
+        "SK hynix"
+      ],
+      "summary": "Samsung (May 29) and SK hynix (Jun 18) shipped 12-high HBM4E samples: 48 GB stacks at 16 Gbps per pin, with logic base dies built per customer. Mass production slated for 2027.",
+      "metrics": [
+        {
+          "name": "stack capacity",
+          "value": 48,
+          "unit": "GB",
+          "basis": "vendor claim"
+        }
+      ],
+      "sources": [
+        "koreaherald-hbm4e",
+        "koreatimes-hbm4e",
+        "hpcwire-hbm4e"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "KR"
+      ],
+      "supply_chain": {
+        "avoids_hbm": false,
+        "memory": "HBM4E"
+      },
+      "caveat": "TSMC 3nm for SK hynix's base die is reported, not confirmed."
+    },
+    {
+      "id": "tpu-ironwood",
+      "lane": "hbm-asic",
+      "label": "Google TPU Ironwood (TPU7)",
+      "date": "2025-04-09",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "product",
+      "actors": [
+        "Google"
+      ],
+      "summary": "First TPU designed for inference: 192 GB HBM3e at 7.37 TB/s per chip, 6x the capacity and 4.5x the bandwidth of Trillium. Pods scale to 9,216 chips.",
+      "metrics": [
+        {
+          "name": "HBM",
+          "value": 192,
+          "unit": "GB",
+          "basis": "vendor claim"
+        },
+        {
+          "name": "HBM bandwidth",
+          "value": 7.37,
+          "unit": "TB/s",
+          "basis": "vendor claim"
+        }
+      ],
+      "sources": [
+        "google-ironwood",
+        "gcloud-ironwood-ga"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "US"
+      ],
+      "supply_chain": {
+        "avoids_hbm": false,
+        "memory": "HBM3e"
+      },
+      "caveat": "Google posted \"GA\" in Nov 2025 with availability \"in the coming weeks\"; rentable capacity took longer. On-chip SRAM size not published."
+    },
+    {
+      "id": "tpu-8i",
+      "lane": "hbm-asic",
+      "label": "Google TPU 8i",
+      "date": "2026-04-22",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "expected",
+      "actors": [
+        "Google"
+      ],
+      "summary": "Inference half of the split eighth generation: 288 GB HBM3E at 8.6 TB/s and 384 MB SRAM, three times Ironwood's, which Google says was sized for the KV cache of reasoning models. More HBM bandwidth than the training chip 8t.",
+      "metrics": [
+        {
+          "name": "SRAM",
+          "value": 384,
+          "unit": "MB",
+          "basis": "vendor claim"
+        },
+        {
+          "name": "HBM",
+          "value": 288,
+          "unit": "GB",
+          "basis": "vendor claim"
+        },
+        {
+          "name": "HBM bandwidth",
+          "value": 8.6,
+          "unit": "TB/s",
+          "basis": "vendor claim"
+        }
+      ],
+      "sources": [
+        "gcloud-tpu8-deepdive",
+        "google-tpu8",
+        "futurum-tpu8i-max"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "US"
+      ],
+      "supply_chain": {
+        "avoids_hbm": false,
+        "memory": "HBM3E + large SRAM for KV cache"
+      },
+      "caveat": "No confirmed GA date. Process node reports conflict (TSMC N3 vs 2nm); design partners (MediaTek for 8i) are analyst attributions. An 8i Max (two dies, 768 MB SRAM) was announced in Nov 2026."
+    },
+    {
+      "id": "tensor-g5",
+      "lane": "lpddr",
+      "label": "Google Tensor G5",
+      "date": "2025-08-20",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "product",
+      "actors": [
+        "Google",
+        "TSMC"
+      ],
+      "summary": "Phone SoC on TSMC 3nm with LPDDR5X that runs Gemini Nano on-device. In one community test of Gemma-4-E2B, its TPU beat the CPU 7.6x on prefill but only 1.13x on decode: on-device decode is bound by memory, not compute.",
+      "metrics": [
+        {
+          "name": "prefill speedup, TPU vs CPU",
+          "value": 7.6,
+          "unit": "x",
+          "basis": "community measurement"
+        },
+        {
+          "name": "decode speedup, TPU vs CPU",
+          "value": 1.13,
+          "unit": "x",
+          "basis": "community measurement"
+        }
+      ],
+      "sources": [
+        "google-tensor-g5",
+        "aiedge-g5-bench"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "US"
+      ],
+      "supply_chain": {
+        "avoids_hbm": true,
+        "memory": "LPDDR5X"
+      },
+      "caveat": "The benchmark is one forum post, not an independent lab. Tensor G6 (Aug 2026) claims higher memory bandwidth but gives no figures."
+    },
+    {
+      "id": "trainium3",
+      "lane": "hbm-asic",
+      "label": "AWS Trainium3",
+      "date": "2025-12-02",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "product",
+      "actors": [
+        "AWS"
+      ],
+      "summary": "First 3nm AWS AI chip: 144 GB HBM3e at 4.9 TB/s and 2.52 PFLOPS FP8, generally available the day it was announced. Used for training and inference, and as the prefill half of Trainium3SR.",
+      "metrics": [
+        {
+          "name": "HBM",
+          "value": 144,
+          "unit": "GB",
+          "basis": "vendor claim"
+        },
+        {
+          "name": "HBM bandwidth",
+          "value": 4.9,
+          "unit": "TB/s",
+          "basis": "vendor claim"
+        }
+      ],
+      "sources": [
+        "aws-trn3-ga",
+        "techcrunch-trn3"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "US"
+      ],
+      "supply_chain": {
+        "avoids_hbm": false,
+        "memory": "HBM3e"
+      },
+      "caveat": "AWS's dedicated inference line stopped at Inferentia2 (GA Apr 2023); Trainium took over inference."
+    },
+    {
+      "id": "trainium4",
+      "lane": "hbm-asic",
+      "label": "AWS Trainium4",
+      "date": "2027",
+      "date_precision": "window",
+      "date_status": "expected",
+      "kind": "expected",
+      "actors": [
+        "AWS"
+      ],
+      "summary": "Targets raised in Dec 2026 to 10x the compute, 5x the memory bandwidth and 2x the capacity of Trainium3, on 8 stacks of HBM4. AWS says a new quantization scheme cuts the KV cache 3.5x.",
+      "metrics": [],
+      "sources": [
+        "aboutamazon-trn3sr",
+        "semianalysis-reinvent-2026"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "US"
+      ],
+      "window": {
+        "from": "2027-07",
+        "to": "2027-12"
+      },
+      "board_date": "2027-10",
+      "supply_chain": {
+        "avoids_hbm": false,
+        "memory": "HBM4 (8 stacks)"
+      },
+      "caveat": "Announced Dec 2025 with lower targets (6x FP4, 4x bandwidth). SemiAnalysis says it had not taped out by re:Invent 2026 and puts real bandwidth gain nearer 4.6x. The KV figure is a vendor claim."
+    },
+    {
+      "id": "maia-200",
+      "lane": "hbm-asic",
+      "label": "Microsoft Maia 200",
+      "date": "2026-01-26",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "product",
+      "actors": [
+        "Microsoft",
+        "TSMC"
+      ],
+      "summary": "Inference accelerator on TSMC N3: 216 GB HBM3e at 7 TB/s plus 272 MB software-managed SRAM. Keys, values and attention scores can be pinned in tile SRAM so they are not re-read from HBM; FP4/FP6/FP8 datapaths.",
+      "metrics": [
+        {
+          "name": "HBM",
+          "value": 216,
+          "unit": "GB",
+          "basis": "vendor claim"
+        },
+        {
+          "name": "HBM bandwidth",
+          "value": 7,
+          "unit": "TB/s",
+          "basis": "vendor claim"
+        },
+        {
+          "name": "SRAM",
+          "value": 272,
+          "unit": "MB",
+          "basis": "vendor claim"
+        }
+      ],
+      "sources": [
+        "ms-maia200",
+        "ms-maia200-deepdive",
+        "sth-maia200"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "US"
+      ],
+      "supply_chain": {
+        "avoids_hbm": false,
+        "memory": "HBM3e + SRAM"
+      },
+      "caveat": "Microsoft says it is in production in the US, Europe and Australia serving Copilot (Oct 2026); in Aug 2026 ServeTheHome still described it as preparing to deploy. SRAM is about 0.13% of HBM capacity, so weights still stream from HBM. No independent measurements."
+    },
+    {
+      "id": "maia-300",
+      "lane": "hbm-asic",
+      "label": "Microsoft Maia 300",
+      "date": "2027",
+      "date_precision": "window",
+      "date_status": "expected",
+      "kind": "expected",
+      "actors": [
+        "Microsoft",
+        "TSMC"
+      ],
+      "summary": "Announced Oct 2026: TSMC N2P chiplets with 8 stacks of HBM4 at 18 TB/s, SRAM used as a scratchpad to reduce HBM pressure, and MXFP4 applied to the KV cache. Production from 2027.",
+      "metrics": [],
+      "sources": [
+        "ms-maia300"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "US"
+      ],
+      "window": {
+        "from": "2027-01",
+        "to": "2027-12"
+      },
+      "board_date": "2027-09",
+      "supply_chain": {
+        "avoids_hbm": false,
+        "memory": "HBM4"
+      },
+      "caveat": "Vendor targets; SRAM size not published."
+    },
+    {
+      "id": "mtia-450",
+      "lane": "hbm-asic",
+      "label": "Meta MTIA 450",
+      "date": "2027-Q1",
+      "date_precision": "quarter",
+      "date_status": "expected",
+      "kind": "expected",
+      "actors": [
+        "Meta",
+        "Broadcom"
+      ],
+      "summary": "GenAI inference chip with 288 GB HBM at 18.4 TB/s, double MTIA 400's bandwidth, because Meta says HBM bandwidth is the most important factor for GenAI inference. Adds hardware for softmax and FlashAttention. Mass deployment early 2027.",
+      "metrics": [
+        {
+          "name": "HBM bandwidth",
+          "value": 18.4,
+          "unit": "TB/s",
+          "basis": "vendor claim"
+        },
+        {
+          "name": "HBM",
+          "value": 288,
+          "unit": "GB",
+          "basis": "vendor claim"
+        }
+      ],
+      "sources": [
+        "meta-mtia-roadmap",
+        "meta-mtia-blog",
+        "th-mtia-four"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "US"
+      ],
+      "supply_chain": {
+        "avoids_hbm": false,
+        "memory": "HBM"
+      },
+      "caveat": "MTIA 100-300 serve ranking and recommendation, whose bottleneck is random embedding lookups, not streamed weights; they are not on this map. No MTIA serves LLMs in mass deployment yet."
+    },
+    {
+      "id": "mtia-500",
+      "lane": "hbm-asic",
+      "label": "Meta MTIA 500",
+      "date": "2027",
+      "date_precision": "window",
+      "date_status": "expected",
+      "kind": "expected",
+      "actors": [
+        "Meta",
+        "Broadcom"
+      ],
+      "summary": "Next step on the same chassis: 384-512 GB of HBM at 27.6 TB/s and 30 PF MX4, for GenAI inference later in 2027.",
+      "metrics": [],
+      "sources": [
+        "meta-mtia-roadmap",
+        "th-mtia-four"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "US"
+      ],
+      "window": {
+        "from": "2027-07",
+        "to": "2027-12"
+      },
+      "board_date": "2027-11",
+      "supply_chain": {
+        "avoids_hbm": false,
+        "memory": "HBM"
+      },
+      "caveat": "Vendor roadmap figures."
+    },
+    {
+      "id": "groq-lpu-1",
+      "lane": "sram",
+      "label": "GroqChip 1 (LPU)",
+      "date": "2020-09-29",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "product",
+      "actors": [
+        "Groq",
+        "GlobalFoundries"
+      ],
+      "summary": "First LPU: 230 MB of on-chip SRAM at 80 TB/s on GlobalFoundries 14nm, with no external DRAM. Large models are split across hundreds of chips.",
+      "metrics": [
+        {
+          "name": "SRAM",
+          "value": 230,
+          "unit": "MB",
+          "basis": "vendor claim"
+        },
+        {
+          "name": "SRAM bandwidth",
+          "value": 80,
+          "unit": "TB/s",
+          "basis": "vendor claim"
+        }
+      ],
+      "sources": [
+        "groq-chip-brief",
+        "nextplatform-groq-2020"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "US"
+      ],
+      "supply_chain": {
+        "avoids_hbm": true,
+        "memory": "SRAM only"
+      }
+    },
+    {
+      "id": "cerebras-wse3",
+      "lane": "sram",
+      "label": "Cerebras WSE-3",
+      "date": "2024-03",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "product",
+      "actors": [
+        "Cerebras",
+        "TSMC"
+      ],
+      "summary": "Wafer-scale chip on TSMC 5nm with 44 GB of on-wafer SRAM and about 900,000 active cores; weights stay on the wafer instead of streaming from HBM.",
+      "metrics": [
+        {
+          "name": "SRAM",
+          "value": 44,
+          "unit": "GB",
+          "basis": "vendor claim"
+        }
+      ],
+      "sources": [
+        "hpcwire-sram",
+        "openai-cerebras"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "US"
+      ],
+      "supply_chain": {
+        "avoids_hbm": true,
+        "memory": "SRAM (wafer-scale)"
+      },
+      "caveat": "OpenAI agreed in Jan 2026 to buy 750 MW of Cerebras inference capacity through 2028."
+    },
+    {
+      "id": "cerebras-cs4",
+      "lane": "sram",
+      "label": "Cerebras CS-4 (WSE-3 Turbo)",
+      "date": "2026-08-19",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "product",
+      "actors": [
+        "Cerebras"
+      ],
+      "summary": "Rack of three double-clocked WSE-3 Turbo wafers: 132 GB of SRAM and 750 PFLOPS. Same 5nm wafer, twice the clock.",
+      "metrics": [
+        {
+          "name": "SRAM per rack",
+          "value": 132,
+          "unit": "GB",
+          "basis": "vendor claim"
+        }
+      ],
+      "sources": [
+        "hpcwire-cs4",
+        "futurum-cs4"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "US"
+      ],
+      "supply_chain": {
+        "avoids_hbm": true,
+        "memory": "SRAM (wafer-scale)"
+      },
+      "caveat": "Shipments planned for Q3 2026; delivery not confirmed. CS-5 is planned for 2027, and a later CS-6 is pitched with SRAM stacked on the wafer."
+    },
+    {
+      "id": "groq-3-lpx-production",
+      "lane": "sram",
+      "label": "Groq 3 LPX in full production",
+      "date": "2026-08-24",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "event",
+      "actors": [
+        "Nvidia",
+        "Nebius"
+      ],
+      "summary": "Nvidia declared full production with Nebius as first adopter. Artificial Analysis measured 3,431 output tokens/s on Gemma 4 31B at 100K context (one user) on a pre-release endpoint.",
+      "metrics": [
+        {
+          "name": "Gemma 4 31B decode, 100K ctx",
+          "value": 3431,
+          "unit": "tokens/s",
+          "basis": "third-party measurement, pre-release endpoint"
+        }
+      ],
+      "sources": [
+        "nvidia-lpx-production",
+        "th-groq3-lpx"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "US"
+      ],
+      "caveat": "\"Full production\" is Nvidia's claim; no customer rack is confirmed live."
+    },
+    {
+      "id": "dmatrix-raptor",
+      "lane": "pim",
+      "label": "d-Matrix Raptor (3D DRAM)",
+      "date": "2027",
+      "date_precision": "year",
+      "date_status": "expected",
+      "kind": "expected",
+      "actors": [
+        "d-Matrix"
+      ],
+      "summary": "A TSMC N4P compute die bonded face-to-face on a custom DRAM die, with no memory PHY: 32 GB and about 100 TB/s per card. Shown at Hot Chips in Aug 2026; a new tier between SRAM and HBM.",
+      "metrics": [
+        {
+          "name": "bandwidth per card",
+          "value": 100,
+          "unit": "TB/s",
+          "basis": "vendor claim"
+        },
+        {
+          "name": "capacity per card",
+          "value": 32,
+          "unit": "GB",
+          "basis": "vendor claim"
+        },
+        {
+          "name": "throughput vs HBM design",
+          "value": 4.7,
+          "unit": "x",
+          "basis": "vendor claim, simulation"
+        }
+      ],
+      "sources": [
+        "th-raptor",
+        "sth-raptor",
+        "counterpoint-raptor"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "US"
+      ],
+      "supply_chain": {
+        "avoids_hbm": true,
+        "memory": "Custom 3D-stacked DRAM"
+      },
+      "board_date": "2027-06",
+      "caveat": "The DRAM maker is undisclosed; SK hynix and Samsung Ventures are shareholders. 0.37 pJ/bit is described as measured on early silicon; the 4.7x is a projection. Launch \"2027\" per the CEO, no firm date."
+    },
+    {
+      "id": "frugalgpt",
+      "lane": "harness",
+      "label": "FrugalGPT (LLM cascade)",
+      "date": "2023-05-09",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "Stanford"
+      ],
+      "summary": "Try cheap models first and escalate only when a scorer is unsure. The authors report matching GPT-4 at up to 98% lower cost.",
+      "metrics": [
+        {
+          "name": "cost reduction",
+          "value": 98,
+          "unit": "% (up to)",
+          "basis": "authors' claim"
+        }
+      ],
+      "sources": [
+        "arxiv-2305.05176"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "US"
+      ]
+    },
+    {
+      "id": "llmlingua",
+      "lane": "harness",
+      "label": "LLMLingua (prompt compression)",
+      "date": "2023-10-09",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "Microsoft"
+      ],
+      "summary": "A small model drops low-information tokens from the prompt before the large model sees it; up to 20x compression.",
+      "metrics": [
+        {
+          "name": "compression",
+          "value": 20,
+          "unit": "x (up to)",
+          "basis": "authors' claim"
+        }
+      ],
+      "sources": [
+        "arxiv-2310.05736"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "US"
+      ]
+    },
+    {
+      "id": "llmlingua-2",
+      "lane": "harness",
+      "label": "LLMLingua-2 (token classifier)",
+      "date": "2024-03-19",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "Microsoft"
+      ],
+      "summary": "Turns compression into token classification: a small encoder labels each token keep or drop. 2-5x compression and 1.6-2.9x lower end-to-end latency.",
+      "metrics": [
+        {
+          "name": "end-to-end latency",
+          "value": 2.9,
+          "unit": "x lower (up to)",
+          "basis": "authors' claim"
+        }
+      ],
+      "sources": [
+        "arxiv-2403.12968"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "US"
+      ]
+    },
+    {
+      "id": "routellm",
+      "lane": "harness",
+      "label": "RouteLLM (learned router)",
+      "date": "2024-06-26",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [
+        "LMSYS",
+        "UC Berkeley"
+      ],
+      "summary": "A trained router sends each query to a strong or weak model; the authors report cost cuts of over 2x without losing quality.",
+      "metrics": [
+        {
+          "name": "cost reduction",
+          "value": 2,
+          "unit": "x (over)",
+          "basis": "authors' claim"
+        }
+      ],
+      "sources": [
+        "arxiv-2406.18665"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "US"
+      ]
+    },
+    {
+      "id": "jev",
+      "lane": "harness",
+      "label": "Jev (decision model)",
+      "date": "2026-09-15",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "product",
+      "actors": [
+        "TypeSafe AI"
+      ],
+      "summary": "Answers only with calibrated probabilities over the classes you give it, in one parallel pass with no text generation. Priced on input only ($0.042 per million tokens); median latency about 76 ms in user reports.",
+      "metrics": [
+        {
+          "name": "median latency",
+          "value": 76,
+          "unit": "ms",
+          "basis": "third-party report"
+        },
+        {
+          "name": "input price",
+          "value": 0.042,
+          "unit": "USD per M tokens",
+          "basis": "vendor claim"
+        }
+      ],
+      "sources": [
+        "infoq-jev",
+        "vercel-jev",
+        "arxiv-2609.37647"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "US"
+      ],
+      "caveat": "Closed API; size, base model and architecture are undisclosed, and TypeSafe's own pages could not be read for this entry. Independent tests: strong on clear classification, weak on low-resource languages, rubric judgments and tasks that need reasoning."
+    },
+    {
+      "id": "jev-cascade",
+      "lane": "harness",
+      "label": "Jev as a judge, with escalation",
+      "date": "2026-09",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [],
+      "summary": "Accept Jev's verdict when it is confident and send the rest to a frontier model: 0.9 points more accurate than the frontier model alone at 41% of its cost. Fails where the verdict must be worked out (math, code, logic).",
+      "metrics": [
+        {
+          "name": "cost vs frontier model",
+          "value": 41,
+          "unit": "%",
+          "basis": "authors' claim"
+        }
+      ],
+      "sources": [
+        "arxiv-2609.26550"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "US"
+      ]
+    },
+    {
+      "id": "clef",
+      "lane": "harness",
+      "label": "Open decision models (Clef, Strands Decider)",
+      "date": "2026-10-01",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "model",
+      "actors": [
+        "Cloudflare",
+        "Amazon"
+      ],
+      "summary": "Open-weight copies of the idea: Cloudflare's Clef (27B) and Clef-flash (9B) on Qwen, Apache 2.0, and Amazon's 2B Strands Decider, which swaps the text-output layer for an option-scoring head. One prefill pass, no decode loop.",
+      "metrics": [],
+      "sources": [
+        "cloudflare-clef",
+        "register-clef",
+        "beri-decision-models"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "US"
+      ],
+      "caveat": "Cloudflare's claim to beat Jev on 7 of 10 tests is its own."
     }
   ],
   "edges": [
@@ -3842,6 +4794,136 @@
       "sources": [
         "jpr-dx-m2"
       ]
+    },
+    {
+      "id": "mla--builds_on--motif-3",
+      "from": "mla",
+      "to": "motif-3",
+      "type": "builds_on"
+    },
+    {
+      "id": "longformer--builds_on--motif-3",
+      "from": "longformer",
+      "to": "motif-3",
+      "type": "builds_on",
+      "note": "Sliding-window local attention"
+    },
+    {
+      "id": "sk-hbm4-rubin--builds_on--hbm4e",
+      "from": "sk-hbm4-rubin",
+      "to": "hbm4e",
+      "type": "builds_on"
+    },
+    {
+      "id": "samsung-hbm4--builds_on--hbm4e",
+      "from": "samsung-hbm4",
+      "to": "hbm4e",
+      "type": "builds_on"
+    },
+    {
+      "id": "tpu-ironwood--builds_on--tpu-8i",
+      "from": "tpu-ironwood",
+      "to": "tpu-8i",
+      "type": "builds_on"
+    },
+    {
+      "id": "trainium3--builds_on--trainium3sr",
+      "from": "trainium3",
+      "to": "trainium3sr",
+      "type": "builds_on",
+      "note": "Prefill half of the split"
+    },
+    {
+      "id": "trainium3--builds_on--trainium4",
+      "from": "trainium3",
+      "to": "trainium4",
+      "type": "builds_on"
+    },
+    {
+      "id": "maia-200--builds_on--maia-300",
+      "from": "maia-200",
+      "to": "maia-300",
+      "type": "builds_on"
+    },
+    {
+      "id": "mtia-450--builds_on--mtia-500",
+      "from": "mtia-450",
+      "to": "mtia-500",
+      "type": "builds_on"
+    },
+    {
+      "id": "groq-lpu-1--enables--nvidia-groq-deal",
+      "from": "groq-lpu-1",
+      "to": "nvidia-groq-deal",
+      "type": "enables",
+      "note": "The licensed technology"
+    },
+    {
+      "id": "groq-lpu-1--builds_on--groq-cerebras",
+      "from": "groq-lpu-1",
+      "to": "groq-cerebras",
+      "type": "builds_on"
+    },
+    {
+      "id": "cerebras-wse3--builds_on--groq-cerebras",
+      "from": "cerebras-wse3",
+      "to": "groq-cerebras",
+      "type": "builds_on"
+    },
+    {
+      "id": "cerebras-wse3--builds_on--cerebras-cs4",
+      "from": "cerebras-wse3",
+      "to": "cerebras-cs4",
+      "type": "builds_on"
+    },
+    {
+      "id": "groq-3--builds_on--groq-3-lpx-production",
+      "from": "groq-3",
+      "to": "groq-3-lpx-production",
+      "type": "builds_on"
+    },
+    {
+      "id": "dmatrix--builds_on--dmatrix-raptor",
+      "from": "dmatrix",
+      "to": "dmatrix-raptor",
+      "type": "builds_on"
+    },
+    {
+      "id": "fp4-hw--enables--maia-200",
+      "from": "fp4-hw",
+      "to": "maia-200",
+      "type": "enables"
+    },
+    {
+      "id": "frugalgpt--builds_on--routellm",
+      "from": "frugalgpt",
+      "to": "routellm",
+      "type": "builds_on"
+    },
+    {
+      "id": "llmlingua--builds_on--llmlingua-2",
+      "from": "llmlingua",
+      "to": "llmlingua-2",
+      "type": "builds_on"
+    },
+    {
+      "id": "routellm--builds_on--jev",
+      "from": "routellm",
+      "to": "jev",
+      "type": "builds_on",
+      "note": "Classify before calling the big model"
+    },
+    {
+      "id": "jev--enables--jev-cascade",
+      "from": "jev",
+      "to": "jev-cascade",
+      "type": "enables"
+    },
+    {
+      "id": "jev--builds_on--clef",
+      "from": "jev",
+      "to": "clef",
+      "type": "builds_on"
     }
   ],
   "story": [
@@ -5339,6 +6421,440 @@
       "url": "https://www.trendforce.com/news/2026/03/09/news-samsung-sk%e2%80%afhynix-reportedly-tapped-as-nvidia-rubin-hbm4-suppliers-shipments-could-start-in-march/",
       "publisher": "TrendForce",
       "date": "2026-03-09"
+    },
+    {
+      "id": "venturesquare-dx-m2",
+      "title": "DeepX DX-M2 MPW tape-out and schedule",
+      "url": "https://venturesquare.net/1135843",
+      "publisher": "VentureSquare",
+      "date": "2026-12-10"
+    },
+    {
+      "id": "eetj-dx-m2",
+      "title": "DEEPX at CES 2026: 80 TOPS under 5 W",
+      "url": "https://eetimes.itmedia.co.jp/ee/spv/2601/23/news067.html",
+      "publisher": "EE Times Japan",
+      "date": "2026-01-23"
+    },
+    {
+      "id": "newstomato-pim-samples",
+      "title": "Samsung LPDDR5X-PIM sampling plans",
+      "url": "https://newstomato.com/ReadNews.aspx?no=1300001",
+      "publisher": "News Tomato",
+      "date": "2026-05"
+    },
+    {
+      "id": "zdnet-pim-deepx",
+      "title": "DeepX CEO on Samsung LPDDR5X-PIM and LPDDR6-PIM",
+      "url": "https://zdnet.co.kr/view?no=20260604144929",
+      "publisher": "ZDNet Korea",
+      "date": "2026-06-04"
+    },
+    {
+      "id": "storagereview-hbf-tapeout",
+      "title": "Sandisk tapes out its first HBF memory die, targets 2027 for inference product samples",
+      "url": "https://www.storagereview.com/news/sandisk-tapes-out-its-first-hbf-memory-die-targets-2027-for-inference-product-samples",
+      "publisher": "StorageReview",
+      "date": "2026-08-18"
+    },
+    {
+      "id": "trendforce-hbf-2027",
+      "title": "Sandisk reportedly tapes out first HBF product, targets 2027 samples and 2028 production",
+      "url": "https://www.trendforce.com/news/2026/08/14/news-sandisk-reportedly-tapes-out-first-hbf-product-targets-2027-samples-and-2028-production/",
+      "publisher": "TrendForce",
+      "date": "2026-08-14"
+    },
+    {
+      "id": "trendforce-hbf-ocp",
+      "title": "SK hynix, Sandisk debut HBF standard",
+      "url": "https://www.trendforce.com/news/2026/08/04/sk-hynix-sandisk-debut-hbf-standard-to-challenge-ai-memory-bottlenecks-with-google-tenstorrent-support/",
+      "publisher": "TrendForce",
+      "date": "2026-08-04"
+    },
+    {
+      "id": "th-hbf-hotchips",
+      "title": "Hot Chips 2026: High Bandwidth Flash promises massive bandwidth and capacity, but its usability is extremely limited",
+      "url": "https://www.tomshardware.com/pc-components/ssds/hot-chips-2026-high-bandwidth-flash-promises-massive-bandwidth-and-capacity-but-its-usability-is-extremely-limited-new-memory-format-strikes-a-balance-between-hbm-and-nand-flash",
+      "publisher": "Tom's Hardware",
+      "date": "2026-08"
+    },
+    {
+      "id": "bw-furiosa-broadcom",
+      "title": "FuriosaAI partners with Broadcom to build next-generation inference platform",
+      "url": "https://www.businesswire.com/news/home/20260527775773/en/FuriosaAI-Partners-with-Broadcom-to-Build-Next-generation-Inference-Platform-for-the-Agentic-Era/",
+      "publisher": "FuriosaAI (BusinessWire)",
+      "date": "2026-05-27"
+    },
+    {
+      "id": "sedaily-furiosa-broadcom",
+      "title": "FuriosaAI partners with Broadcom to develop next generation",
+      "url": "https://en.sedaily.com/news/2026/05/28/furiosaai-partners-with-broadcom-to-develop-next-generation",
+      "publisher": "Seoul Economic Daily",
+      "date": "2026-05-28"
+    },
+    {
+      "id": "arxiv-2608.09119",
+      "title": "Motif 3 Technical Report",
+      "url": "https://arxiv.org/html/2608.09119v1",
+      "publisher": "Motif Technologies",
+      "date": "2026-08"
+    },
+    {
+      "id": "koreaherald-socamm2",
+      "title": "SK hynix begins mass production of SOCAMM2",
+      "url": "https://www.koreaherald.com/article/10721149",
+      "publisher": "The Korea Herald",
+      "date": "2026-04-20"
+    },
+    {
+      "id": "nvidia-vera-guide",
+      "title": "Vera CPU and Superchip performance tuning guide",
+      "url": "https://docs.nvidia.com/dccpu/vera-perf-tuning-guide/vera-cpu-and-superchip.html",
+      "publisher": "Nvidia",
+      "date": null
+    },
+    {
+      "id": "sammobile-socamm2",
+      "title": "Samsung to supply half of SOCAMM2 DRAM chips to Nvidia",
+      "url": "https://www.sammobile.com/news/samsung-supply-half-socamm2-dram-chips-nvidia/",
+      "publisher": "SamMobile",
+      "date": "2025-12"
+    },
+    {
+      "id": "koreaherald-hbm4e",
+      "title": "Samsung ships HBM4E samples",
+      "url": "https://www.koreaherald.com/article/10774401",
+      "publisher": "The Korea Herald",
+      "date": "2026-05-29"
+    },
+    {
+      "id": "koreatimes-hbm4e",
+      "title": "SK hynix ships 12-high HBM4E samples to customers",
+      "url": "https://www.koreatimes.co.kr/amp/business/tech-science/20260618/sk-hynix-ships-12-high-hbm4e-samples-to-customers",
+      "publisher": "The Korea Times",
+      "date": "2026-06-18"
+    },
+    {
+      "id": "hpcwire-hbm4e",
+      "title": "SK hynix ships 12-stack HBM4E samples to major AI customers",
+      "url": "https://www.hpcwire.com/off-the-wire/sk-hynix-ships-12-stack-hbm4e-samples-to-major-ai-customers/",
+      "publisher": "HPCwire",
+      "date": "2026-06-18"
+    },
+    {
+      "id": "google-ironwood",
+      "title": "Ironwood: The first Google TPU for the age of inference",
+      "url": "https://blog.google/innovation-and-ai/infrastructure-and-cloud/google-cloud/ironwood-tpu-age-of-inference/",
+      "publisher": "Google",
+      "date": "2025-04-09"
+    },
+    {
+      "id": "gcloud-ironwood-ga",
+      "title": "Ironwood TPUs and new Axion-based VMs",
+      "url": "https://cloud.google.com/blog/products/compute/ironwood-tpus-and-new-axion-based-vms-for-your-ai-workloads/",
+      "publisher": "Google Cloud",
+      "date": "2025-11-06"
+    },
+    {
+      "id": "gcloud-tpu8-deepdive",
+      "title": "TPU 8t and TPU 8i technical deep dive",
+      "url": "https://cloud.google.com/blog/products/compute/tpu-8t-and-tpu-8i-technical-deep-dive",
+      "publisher": "Google Cloud",
+      "date": "2026-04-22"
+    },
+    {
+      "id": "google-tpu8",
+      "title": "Our eighth generation TPUs: two chips for the agentic era",
+      "url": "https://blog.google/innovation-and-ai/infrastructure-and-cloud/google-cloud/eighth-generation-tpu-agentic-era/",
+      "publisher": "Google",
+      "date": "2026-04-22"
+    },
+    {
+      "id": "futurum-tpu8i-max",
+      "title": "Google adds TPU 8tx and 8i Max",
+      "url": "https://futurumgroup.com/insights/google-adds-tpu-8tx-and-8i-max-as-tpu-customers-approach-100/",
+      "publisher": "Futurum",
+      "date": "2026-11"
+    },
+    {
+      "id": "google-tensor-g5",
+      "title": "5 reasons why Google Tensor G5 is a game-changer for Pixel",
+      "url": "https://blog.google/products/pixel/tensor-g5-pixel-10/",
+      "publisher": "Google",
+      "date": "2025-08-20"
+    },
+    {
+      "id": "aiedge-g5-bench",
+      "title": "Pixel 10 Pro XL (Tensor G5) benchmarks: Gemma-4-E2B-it TPU vs CPU",
+      "url": "https://discuss.ai.google.dev/t/pixel-10-pro-xl-tensor-g5-benchmarks-gemma-4-e2b-it-tpu-vs-cpu-ai-edge-gallery-1-0-23/200708",
+      "publisher": "Google AI Developers Forum (community post)",
+      "date": "2026-11-15"
+    },
+    {
+      "id": "aws-trn3-ga",
+      "title": "Amazon EC2 Trn3 UltraServers generally available",
+      "url": "https://aws.amazon.com/about-aws/whats-new/2025/12/amazon-ec2-trn3-ultraservers",
+      "publisher": "AWS",
+      "date": "2025-12-02"
+    },
+    {
+      "id": "techcrunch-trn3",
+      "title": "Amazon releases an impressive new AI chip and teases an Nvidia-friendly roadmap",
+      "url": "https://techcrunch.com/2025/12/02/amazon-releases-an-impressive-new-ai-chip-and-teases-a-nvidia-friendly-roadmap/",
+      "publisher": "TechCrunch",
+      "date": "2025-12-02"
+    },
+    {
+      "id": "semianalysis-reinvent-2026",
+      "title": "The Everything Store Now Sells Annapurna Silicon",
+      "url": "https://newsletter.semianalysis.com/p/the-everything-store-now-sells-annapurna",
+      "publisher": "SemiAnalysis",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dcd-trn3sr",
+      "title": "AWS launches new inference chip and agentic reasoning model",
+      "url": "https://datacenterdynamics.com/en/news/aws-launches-new-inference-chip-and-agentic-reasoning-model",
+      "publisher": "DatacenterDynamics",
+      "date": "2026-12"
+    },
+    {
+      "id": "ms-maia200",
+      "title": "Maia 200: The AI accelerator built for inference",
+      "url": "https://blogs.microsoft.com/blog/2026/01/26/maia-200-the-ai-accelerator-built-for-inference/",
+      "publisher": "Microsoft",
+      "date": "2026-01-26"
+    },
+    {
+      "id": "ms-maia200-deepdive",
+      "title": "Deep dive into the Maia 200 architecture",
+      "url": "https://techcommunity.microsoft.com/blog/AzureInfrastructureBlog/deep-dive-into-the-maia-200-architecture/4489312",
+      "publisher": "Microsoft Azure",
+      "date": "2026-01-26"
+    },
+    {
+      "id": "sth-maia200",
+      "title": "Microsoft Maia 200 AI accelerator at Hot Chips 2026",
+      "url": "https://www.servethehome.com/microsofts-maia-200-accelerator-at-hot-chips-2026/",
+      "publisher": "ServeTheHome",
+      "date": "2026-08-25"
+    },
+    {
+      "id": "ms-maia300",
+      "title": "Microsoft to expand Azure Maia system to multi-gigawatt deployments",
+      "url": "https://blogs.microsoft.com/blog/2026/10/12/microsoft-to-expand-azure-maia-system-to-multi-gigawatt-deployments/",
+      "publisher": "Microsoft",
+      "date": "2026-10-12"
+    },
+    {
+      "id": "meta-mtia-roadmap",
+      "title": "Expanding Meta's custom silicon to power our AI workloads",
+      "url": "https://about.fb.com/news/2026/03/expanding-metas-custom-silicon-to-power-our-ai-workloads/",
+      "publisher": "Meta",
+      "date": "2026-03-11"
+    },
+    {
+      "id": "meta-mtia-blog",
+      "title": "MTIA: scale AI chips for billions",
+      "url": "https://ai.meta.com/blog/meta-mtia-scale-ai-chips-for-billions/",
+      "publisher": "Meta AI",
+      "date": "2026-03-11"
+    },
+    {
+      "id": "th-mtia-four",
+      "title": "Meta reveals four new MTIA chips built for AI inference",
+      "url": "https://www.tomshardware.com/tech-industry/semiconductors/meta-reveals-four-new-mtia-chips-built-for-ai-inference",
+      "publisher": "Tom's Hardware",
+      "date": "2026-03-11"
+    },
+    {
+      "id": "groq-chip-brief",
+      "title": "GroqChip processor product brief v1.7",
+      "url": "https://groq.com/wp-content/uploads/2024/08/GroqChip™-Processor-Product-Brief-v1.7.pdf",
+      "publisher": "Groq",
+      "date": "2024-08"
+    },
+    {
+      "id": "nextplatform-groq-2020",
+      "title": "Groq shares recipe for TSP nodes and systems",
+      "url": "https://www.nextplatform.com/ai/2020/09/29/groq-shares-recipe-for-tsp-nodes-systems/1636424",
+      "publisher": "The Next Platform",
+      "date": "2020-09-29"
+    },
+    {
+      "id": "groq-nvidia-license",
+      "title": "Groq and Nvidia enter non-exclusive inference technology licensing agreement",
+      "url": "https://groq.com/newsroom/groq-and-nvidia-enter-non-exclusive-inference-technology-licensing-agreement-to-accelerate-ai-inference-at-global-scale",
+      "publisher": "Groq",
+      "date": "2025-12-24"
+    },
+    {
+      "id": "fierce-groq-ceo",
+      "title": "Groq taps Google Cloud infrastructure chief Sachin Gupta as CEO",
+      "url": "https://www.fierce-network.com/cloud/groq-taps-google-cloud-infrastructure-chief-sachin-gupta-ceo",
+      "publisher": "Fierce Network",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "th-groq3-lpx",
+      "title": "Nvidia presents Groq 3 LPX architecture and its first third-party inference benchmark",
+      "url": "https://tomshardware.com/tech-industry/semiconductors/nvidia-presents-groq-3-lpx-architecture-and-unveils-its-first-third-party-inference-benchmark",
+      "publisher": "Tom's Hardware",
+      "date": "2026-08"
+    },
+    {
+      "id": "nvidia-lpx-production",
+      "title": "NVIDIA Groq 3 LPX now in full production",
+      "url": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Groq-3-LPX-Now-in-Full-Production-With-World-Class-Speed-for-Agentic-AI/default.aspx",
+      "publisher": "Nvidia",
+      "date": "2026-08-24"
+    },
+    {
+      "id": "dataconomy-groq3-samsung",
+      "title": "Samsung mass-produces Nvidia's Groq 3 inference chip on 4nm",
+      "url": "https://dataconomy.com/2026/03/17/samsung-mass-produces-nvidia-s-groq-3-inference-chip-on-4-na/",
+      "publisher": "Dataconomy",
+      "date": "2026-03-17"
+    },
+    {
+      "id": "hpcwire-cs4",
+      "title": "Cerebras introduces CS-4 with 750 PFLOPS of AI compute",
+      "url": "https://www.hpcwire.com/off-the-wire/cerebras-introduces-cs-4-with-750-pflops-of-ai-compute/",
+      "publisher": "Cerebras (HPCwire)",
+      "date": "2026-08-19"
+    },
+    {
+      "id": "futurum-cs4",
+      "title": "Cerebras CS-4 makes the rack the new chip",
+      "url": "https://futurumgroup.com/insights/cerebras-cs-4-makes-the-rack-the-new-chip-by-doubling-power-and-tripling-wafers.md",
+      "publisher": "Futurum",
+      "date": "2026-08"
+    },
+    {
+      "id": "openai-cerebras",
+      "title": "OpenAI partners with Cerebras",
+      "url": "https://openai.com/index/cerebras-partnership/",
+      "publisher": "OpenAI",
+      "date": "2026-01-14"
+    },
+    {
+      "id": "hpcwire-corsair-prod",
+      "title": "d-Matrix Corsair AI inference platform enters full production",
+      "url": "https://www.hpcwire.com/off-the-wire/d-matrix-corsair-ai-inference-platform-enters-full-production-to-meet-customer-demand",
+      "publisher": "d-Matrix (HPCwire)",
+      "date": "2026-06-09"
+    },
+    {
+      "id": "th-raptor",
+      "title": "d-Matrix stacks its AI accelerator directly on custom DRAM for 100 TB/s per card",
+      "url": "https://tomshardware.com/tech-industry/semiconductors/d-matrix-stacks-its-ai-accelerator-directly-on-custom-dram-for-100-tbs-per-card",
+      "publisher": "Tom's Hardware",
+      "date": "2026-08"
+    },
+    {
+      "id": "sth-raptor",
+      "title": "d-Matrix Raptor 3D-DRAM accelerator for generative inference at Hot Chips 2026",
+      "url": "https://servethehome.com/d-matrix-raptor-3d-dram-accelerator-for-generative-inference-at-hot-chips-2026",
+      "publisher": "ServeTheHome",
+      "date": "2026-08"
+    },
+    {
+      "id": "counterpoint-raptor",
+      "title": "The trillion bottleneck: d-Matrix, HBM and DRAM",
+      "url": "https://counterpointresearch.com/en/insights/the-trillion-bottleneck-dmatrix-hbm-dram-ai-blog",
+      "publisher": "Counterpoint Research",
+      "date": "2026"
+    },
+    {
+      "id": "siliconangle-positron-c",
+      "title": "Positron nabs $875M to speed up inference with consumer-grade memory",
+      "url": "https://siliconangle.com/2026/09/10/chipmaker-positron-nabs-875m-to-speed-up-inference-with-consumer-grade-memory/",
+      "publisher": "SiliconANGLE",
+      "date": "2026-09-10"
+    },
+    {
+      "id": "jpr-asimov",
+      "title": "Positron's Asimov puts memory first",
+      "url": "https://www.jonpeddie.com/techwatch/positrons-asimov-puts-memory-first/",
+      "publisher": "Jon Peddie Research",
+      "date": "2026"
+    },
+    {
+      "id": "arxiv-2305.05176",
+      "title": "FrugalGPT: How to use large language models while reducing cost and improving performance",
+      "url": "https://arxiv.org/abs/2305.05176",
+      "publisher": "Stanford",
+      "date": "2023-05-09"
+    },
+    {
+      "id": "arxiv-2310.05736",
+      "title": "LLMLingua: Compressing prompts for accelerated inference of LLMs",
+      "url": "https://arxiv.org/abs/2310.05736",
+      "publisher": "Microsoft",
+      "date": "2023-10-09"
+    },
+    {
+      "id": "arxiv-2403.12968",
+      "title": "LLMLingua-2: Data distillation for efficient and faithful task-agnostic prompt compression",
+      "url": "https://arxiv.org/abs/2403.12968",
+      "publisher": "Microsoft",
+      "date": "2024-03-19"
+    },
+    {
+      "id": "arxiv-2406.18665",
+      "title": "RouteLLM: Learning to route LLMs with preference data",
+      "url": "https://arxiv.org/abs/2406.18665",
+      "publisher": "LMSYS / UC Berkeley",
+      "date": "2024-06-26"
+    },
+    {
+      "id": "infoq-jev",
+      "title": "TypeSafe AI releases Jev",
+      "url": "https://infoq.com/news/2026/10/typesafe-ai-jev-released",
+      "publisher": "InfoQ",
+      "date": "2026-10"
+    },
+    {
+      "id": "vercel-jev",
+      "title": "Jev on Vercel AI Gateway",
+      "url": "https://vercel.com/ai-gateway/models/typesafe-ai/jev",
+      "publisher": "Vercel",
+      "date": null
+    },
+    {
+      "id": "arxiv-2609.37647",
+      "title": "Benchmarking a probabilistic decision model across 37 datasets (Deusser et al.)",
+      "url": "https://arxiv.org/abs/2609.37647",
+      "publisher": "arXiv",
+      "date": "2026-09-30"
+    },
+    {
+      "id": "arxiv-2609.26550",
+      "title": "JEV-as-a-Judge",
+      "url": "https://arxiv.org/abs/2609.26550",
+      "publisher": "arXiv",
+      "date": "2026-09"
+    },
+    {
+      "id": "cloudflare-clef",
+      "title": "Clef and Clef-flash on Workers AI",
+      "url": "https://developers.cloudflare.com/changelog/post/2026-10-01-clef-workers-ai/",
+      "publisher": "Cloudflare",
+      "date": "2026-10-01"
+    },
+    {
+      "id": "register-clef",
+      "title": "Cloudflare tries to outplay Jev with open-weight Clef models",
+      "url": "https://theregister.com/ai-and-ml/2026/10/01/cloudflare-tries-to-outplay-jev-with-open-weight-clef-models/5300649",
+      "publisher": "The Register",
+      "date": "2026-10-01"
+    },
+    {
+      "id": "beri-decision-models",
+      "title": "Cloudflare Clef, Amazon Strands Decider: open-weight decision models vs Jev",
+      "url": "https://www.beri.net/article/cloudflare-clef-amazon-strands-decider-open-weight-decision-models-vs-jev-benchmarks-pricing",
+      "publisher": "BERI",
+      "date": "2026-10"
     }
   ]
 }
