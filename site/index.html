@@ -101,6 +101,7 @@ nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
 <section id="v-timeline" data-view>
   <div class="bar">
     <div class="fam" id="fams" aria-label="Families"></div>
+    <label>Region <select id="region"><option value="">All</option></select></label>
     <label>Search <input type="search" id="q" placeholder="label, actor…"></label>
     <label>Zoom <input type="range" id="zoom" min="0.6" max="2.5" step="0.1" value="1"></label>
     <div class="legend" id="legend"></div>
@@ -210,7 +211,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const safeUrl=u=>/^https:\/\//.test(u||'')?u:null;
 const today=(()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`})();
 const KEY='inference-timeline-staged-v1';
-let BASE=null,D=null,staged=[],sel=null,beat=-1,playT=null,famOn={},Z=1;
+let BASE=null,D=null,staged=[],sel=null,beat=-1,playT=null,famOn={},Z=1,REG=new URLSearchParams(location.search).get('region')||'';
 
 // ---------- data ----------
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -327,6 +328,7 @@ function highlight(){
   const tl=$('#tl');$$('#svg .on,#svg .sel,#svg .in,#svg .out').forEach(el=>el.classList.remove('on','sel','in','out'));
   let onN=null,onE=null;
   if(beat>=0&&D.story?.[beat]){const b=D.story[beat];onN=new Set(b.focus_nodes);onE=new Set(b.focus_edges||[]);for(const e of E)if(onN.has(e.from)&&onN.has(e.to))onE.add(e.id);if(sel)onN.add(sel);}
+  if(!onN&&REG){onN=new Set(D.nodes.filter(n=>(n.regions||[]).includes(REG)).map(n=>n.id));onE=new Set(E.filter(e=>onN.has(e.from)&&onN.has(e.to)).map(e=>e.id));}
   if(sel){const anc=closure(sel,'in'),des=closure(sel,'out');onN=onN||new Set();onE=onE||new Set();onN.add(sel);anc.forEach(x=>onN.add(x));des.forEach(x=>onN.add(x));
     for(const e of E){if((anc.has(e.from)||e.from===sel)&&(anc.has(e.to)||e.to===sel)&&(e.to===sel||anc.has(e.to))){onE.add(e.id);$(`#svg [data-e="${CSS.escape(e.id)}"]`)?.classList.add('in')}
       if((des.has(e.to)||e.to===sel)&&(e.from===sel||des.has(e.from))){onE.add(e.id);$(`#svg [data-e="${CSS.escape(e.id)}"]`)?.classList.add('out')}}}
@@ -351,7 +353,7 @@ function detail(){
   el.innerHTML=`<span class="chip" style="border-color:${famColor(l?.family)};color:${famColor(l?.family)}">${esc(f?.name||'')} · ${esc(l?.name||'')}</span>
   <h2>${esc(n.label)}</h2>
   <div class="meta">${fmtDate(n)} <span class="chip st-${esc(n.date_status)}">${esc(n.date_status)}</span> <span class="chip">${esc((D.vocab?.kind?.[n.kind])||n.kind)}</span>${n.verified_on?`<span class="chip" title="Rechecked against sources">checked ${esc(n.verified_on)}</span>`:`<span class="chip st-estimated">not rechecked</span>`}</div>
-  ${n.actors?.length?`<div style="font-size:14px;color:var(--mute)">${n.actors.map(esc).join(', ')}</div>`:''}
+  ${n.actors?.length||n.regions?.length?`<div style="font-size:14px;color:var(--mute)">${(n.actors||[]).map(esc).join(', ')}${n.regions?.length?` <span class="chip">${n.regions.map(r=>esc(D.vocab?.region?.[r]||r)).join(' · ')}</span>`:''}</div>`:''}
   <p>${esc(n.summary)}</p>
   ${n.why_now&&n.why_now!==n.summary?`<p><b>Why now:</b> ${esc(n.why_now)}</p>`:''}
   ${n.catch?`<div class="caveat"><b>Catch:</b> ${esc(n.catch)}</div>`:''}
@@ -431,6 +433,7 @@ function forms(){
    <div class="row2"><label>Lane<select name="lane">${opts(lanes,l=>({v:l.id,t:l.name}))}</select></label><label>Kind<select name="kind">${enumOpts(kinds)}</select></label></div>
    <div class="row2"><label>Date (2026, 2026-05, 2026-05-18, 2026-Q4)<input name="date"></label><label>Precision<select name="date_precision">${enumOpts(['day','month','quarter','year','window','unknown'])}</select></label></div>
    <div class="row2"><label>Status<select name="date_status">${enumOpts(['confirmed','estimated','expected','speculative'])}</select></label><label>Actors (comma-separated)<input name="actors"></label></div>
+   <label>Regions (ISO codes, comma-separated, e.g. KR)<input name="regions" pattern="^\s*[A-Za-z]{2}(\s*,\s*[A-Za-z]{2})*\s*$"></label>
    <label>Summary<textarea name="summary" required></textarea></label>
    <div class="row2"><label>Source ids (comma-separated)<input name="sources" list="srcids"></label><label>Metric (name | value | unit | basis)<input name="metric" placeholder="throughput | 1000 | tokens/s | vendor claim"></label></div>
    <label>Caveat<input name="caveat"></label>
@@ -484,7 +487,7 @@ function stage(kind,f){
     if(!ID.test(v.id))return bad('id must be lower-case kebab-case.');if(N.has(v.id))return bad('That id exists. Ids are never reused.');
     if(v.date&&!PD.test(v.date))return bad('Date must look like 2026, 2026-05, 2026-05-18 or 2026-Q4.');
     const s=list(v.sources);if(!srcOk(s))return bad('Unknown source id: add the source first.');if(!s.length&&v.date_status!=='speculative'&&!['adjacent_possible','open_slot'].includes(v.kind))return bad('History needs at least one source.');
-    const n={id:v.id,lane:v.lane,label:v.label,date:v.date||null,date_precision:v.date_precision,date_status:v.date_status,kind:v.kind,actors:list(v.actors),summary:v.summary,metrics:[],sources:s,verified_on:today};
+    const n={id:v.id,lane:v.lane,label:v.label,date:v.date||null,date_precision:v.date_precision,date_status:v.date_status,kind:v.kind,actors:list(v.actors),...(list(v.regions).length?{regions:list(v.regions).map(x=>x.toUpperCase())}:{}),summary:v.summary,metrics:[],sources:s,verified_on:today};
     if(v.metric){const [name,val,unit,basis]=v.metric.split('|').map(x=>x.trim());if(!name||!val||!basis)return bad('Metric needs name | value | unit | basis.');n.metrics.push({name,value:isNaN(+val)?val:+val,unit:unit||null,basis})}
     if(v.caveat)n.caveat=v.caveat;
     if(n.date_status==='speculative'&&n.date&&!n.board_date){n.board_date=n.date}
@@ -557,9 +560,12 @@ document.addEventListener('submit',e=>{e.preventDefault();stage(e.target.dataset
 document.addEventListener('change',e=>{if(e.target.name==='id'&&e.target.closest('form[data-f=resolve]'))renderCrit();
   if(e.target.id==='x-load'){const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!d.nodes||!d.edges||!d.lanes)throw new Error('Not a timeline file');BASE=d;staged=[];save();rebuild();famInit();renderAll();$('#x-msg').className='msg ok';$('#x-msg').textContent=`Loaded ${f.name}: ${d.nodes.length} nodes.`}).catch(err=>{$('#x-msg').className='msg err';$('#x-msg').textContent='Could not load: '+err.message})}});
 $('#q').addEventListener('input',highlight);
+$('#region').addEventListener('change',e=>{REG=e.target.value;const u=new URL(location.href);REG?u.searchParams.set('region',REG):u.searchParams.delete('region');history.replaceState(null,'',u);highlight()});
 $('#zoom').addEventListener('input',e=>{Z=+e.target.value;draw()});
 window.addEventListener('hashchange',route);
-function famInit(){$('#fams').innerHTML=D.families.map(f=>`<button data-fam="${esc(f.id)}" aria-pressed="${famOn[f.id]!==false}"><i class="sw" style="background:${famColor(f.id)}"></i>${esc(f.name)}</button>`).join('');if(D.meta.thesis)$('#thesis').textContent=D.meta.thesis}
+function famInit(){$('#fams').innerHTML=D.families.map(f=>`<button data-fam="${esc(f.id)}" aria-pressed="${famOn[f.id]!==false}"><i class="sw" style="background:${famColor(f.id)}"></i>${esc(f.name)}</button>`).join('');if(D.meta.thesis)$('#thesis').textContent=D.meta.thesis;
+  const rc={};D.nodes.forEach(n=>(n.regions||[]).forEach(r=>rc[r]=(rc[r]||0)+1));
+  $('#region').innerHTML='<option value="">All</option>'+Object.keys(rc).sort().map(r=>`<option value="${esc(r)}"${r===REG?' selected':''}>${esc(D.vocab?.region?.[r]||r)} (${rc[r]})</option>`).join('')}
 
 // ---------- boot ----------
 fetch('data/inference-timeline.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{

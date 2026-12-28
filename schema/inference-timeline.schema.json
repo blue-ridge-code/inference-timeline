@@ -487,6 +487,15 @@
           "items": {
             "type": "string"
           }
+        },
+        "regions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "uniqueItems": true,
+          "description": "ISO 3166-1 alpha-2 codes of the countries the work comes from. Optional; untagged nodes are not filtered by region."
         }
       },
       "additionalProperties": true

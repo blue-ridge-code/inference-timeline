@@ -2,7 +2,7 @@
   "schema_version": "1.1",
   "meta": {
     "title": "How inference gets cheaper: lineages, convergence and the adjacent possible",
-    "as_of": "2026-12-18",
+    "as_of": "2026-12-28",
     "thesis": "Toolkits are converging. Memory traffic, not arithmetic, limits inference, so each lineage either moves fewer bytes or moves memory off HBM and advanced packaging.",
     "extends": "raschka-llm-gallery",
     "notes": [
@@ -33,7 +33,7 @@
   },
   "time": {
     "start": "2017-01",
-    "now": "2026-12-15",
+    "now": "2026-12-28",
     "horizon": "2028-12",
     "open_start": true,
     "open_end": true,
@@ -91,6 +91,11 @@
       "refuted": "Check-by passed or a criterion failed",
       "partial": "Some criteria met by check-by",
       "withdrawn": "Retracted or superseded"
+    },
+    "region": {
+      "KR": "South Korea",
+      "US": "United States",
+      "CN": "China"
     }
   },
   "families": [
@@ -299,6 +304,33 @@
       "name": "Representation convergence",
       "question": "Do models trained on different data learn the same representation?",
       "order": 9.6,
+      "open_start": true,
+      "open_end": true
+    },
+    {
+      "id": "pim",
+      "family": "hardware",
+      "name": "Processing in memory",
+      "question": "Do the matrix-vector math inside the DRAM",
+      "order": 11.5,
+      "open_start": true,
+      "open_end": true
+    },
+    {
+      "id": "korean-stack",
+      "family": "hardware",
+      "name": "Korean NPUs and software",
+      "question": "Domestic inference chips (still on HBM) and their serving software",
+      "order": 13.5,
+      "open_start": true,
+      "open_end": true
+    },
+    {
+      "id": "memory-supply",
+      "family": "hardware",
+      "name": "Memory supply (HBM, HBF)",
+      "question": "Who makes the memory most accelerators still need?",
+      "order": 13.7,
       "open_start": true,
       "open_end": true
     }
@@ -2522,6 +2554,636 @@
         "arxiv-2611.16182"
       ],
       "verified_on": "2026-12-15"
+    },
+    {
+      "id": "kr-sovereign-program",
+      "lane": "korean-stack",
+      "label": "Sovereign foundation-model program",
+      "date": "2025-08",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "event",
+      "actors": [
+        "Ministry of Science and ICT"
+      ],
+      "summary": "Government tournament (\"Dokpamo\") that funds the national models: five teams picked in Aug 2025, cut at half-yearly reviews; the final two are due in early 2027.",
+      "metrics": [],
+      "sources": [
+        "semianalysis-korea-sovereign"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "KR"
+      ],
+      "caveat": "Context node. Its budget (about $350M) and roughly 3,000 rented H100-equivalents pay for training, not inference."
+    },
+    {
+      "id": "ax-k1",
+      "lane": "moe",
+      "label": "A.X K1",
+      "date": "2026-01-15",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "model",
+      "actors": [
+        "SK Telecom"
+      ],
+      "summary": "519B-parameter MoE with 33B active per token; thinking and non-thinking modes in one model. Parent of A.X K2.",
+      "metrics": [
+        {
+          "name": "total params",
+          "value": 519,
+          "unit": "B",
+          "basis": "authors' claim"
+        },
+        {
+          "name": "active params",
+          "value": 33,
+          "unit": "B",
+          "basis": "authors' claim"
+        }
+      ],
+      "sources": [
+        "arxiv-2601.09200"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "KR"
+      ]
+    },
+    {
+      "id": "ax-k2",
+      "lane": "sparse",
+      "label": "A.X K2 (Sparse Gated Attention)",
+      "date": "2026-07-30",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "model",
+      "actors": [
+        "SK Telecom"
+      ],
+      "summary": "688B MoE, 33B active. A light indexer keeps the top 2,048 past tokens per query, on top of MLA, plus per-head gating. 256K context, open weights.",
+      "metrics": [
+        {
+          "name": "total params",
+          "value": 688,
+          "unit": "B",
+          "basis": "authors' claim"
+        },
+        {
+          "name": "active params",
+          "value": 33,
+          "unit": "B",
+          "basis": "authors' claim"
+        },
+        {
+          "name": "top-k tokens",
+          "value": 2048,
+          "unit": null,
+          "basis": "authors' claim"
+        },
+        {
+          "name": "context",
+          "value": 262144,
+          "unit": "tokens",
+          "basis": "authors' claim"
+        }
+      ],
+      "sources": [
+        "hf-ax-k2",
+        "rcr-ax-k2"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "KR"
+      ],
+      "caveat": "The link to DSA is inferred from the indexer-plus-top-k design; SKT names MLA as the base, not DSA."
+    },
+    {
+      "id": "k-exaone",
+      "lane": "sparse",
+      "label": "K-EXAONE",
+      "date": "2026-01",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "model",
+      "actors": [
+        "LG AI Research"
+      ],
+      "summary": "236B MoE, 23B active, 256K context. Three sliding-window layers (128 tokens) for every global-attention layer, so most layers keep a tiny cache. Carries a dense multi-token-prediction (MTP) module, which vLLM can use as a built-in draft for speculative decoding.",
+      "metrics": [
+        {
+          "name": "total params",
+          "value": 236,
+          "unit": "B",
+          "basis": "authors' claim"
+        },
+        {
+          "name": "active params",
+          "value": 23,
+          "unit": "B",
+          "basis": "authors' claim"
+        },
+        {
+          "name": "window",
+          "value": 128,
+          "unit": "tokens",
+          "basis": "authors' claim"
+        }
+      ],
+      "sources": [
+        "arxiv-2601.01739",
+        "hf-k-exaone",
+        "vllm-exaone-mtp"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "KR"
+      ]
+    },
+    {
+      "id": "k-exaone-2",
+      "lane": "moe",
+      "label": "K-EXAONE 2.0",
+      "date": "2026-08-05",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "model",
+      "actors": [
+        "LG AI Research"
+      ],
+      "summary": "Upcycled from K-EXAONE rather than trained from scratch: 750B total, about 37B active per token, so each token reads more weights than its 23B-active parent.",
+      "metrics": [
+        {
+          "name": "total params",
+          "value": 750,
+          "unit": "B",
+          "basis": "authors' claim"
+        },
+        {
+          "name": "active params",
+          "value": 37,
+          "unit": "B",
+          "basis": "authors' claim, approximate"
+        }
+      ],
+      "sources": [
+        "arxiv-2608.04505",
+        "hf-k-exaone-2"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "KR"
+      ]
+    },
+    {
+      "id": "solar-open",
+      "lane": "moe",
+      "label": "Solar Open",
+      "date": "2026-01-05",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "model",
+      "actors": [
+        "Upstage"
+      ],
+      "summary": "102B MoE, 12B active, bilingual Korean-English, trained on 20T tokens.",
+      "metrics": [
+        {
+          "name": "total params",
+          "value": 102,
+          "unit": "B",
+          "basis": "authors' claim"
+        },
+        {
+          "name": "active params",
+          "value": 12,
+          "unit": "B",
+          "basis": "authors' claim"
+        }
+      ],
+      "sources": [
+        "arxiv-2601.07022"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "KR"
+      ]
+    },
+    {
+      "id": "solar-open-2",
+      "lane": "linear",
+      "label": "Solar Open 2",
+      "date": "2026-07-23",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "model",
+      "actors": [
+        "Upstage"
+      ],
+      "summary": "250B MoE, 15B active. Three Kimi Delta Attention layers per gated-GQA layer, no positional embeddings, 1M context. A 5.69B shared skeleton (about 2% of the new model) carries over from Solar Open.",
+      "metrics": [
+        {
+          "name": "total params",
+          "value": 250,
+          "unit": "B",
+          "basis": "authors' claim"
+        },
+        {
+          "name": "active params",
+          "value": 15,
+          "unit": "B",
+          "basis": "authors' claim"
+        },
+        {
+          "name": "context",
+          "value": 1048576,
+          "unit": "tokens",
+          "basis": "authors' claim"
+        },
+        {
+          "name": "serving GPUs",
+          "value": 2,
+          "unit": "H200, quantized",
+          "basis": "vendor claim"
+        }
+      ],
+      "sources": [
+        "arxiv-2607.20062",
+        "kt-solar-open-2",
+        "raschka-solar-open-2"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "KR"
+      ]
+    },
+    {
+      "id": "rebel-quad",
+      "lane": "korean-stack",
+      "label": "Rebellions REBEL-Quad (Rebel100)",
+      "date": "2025-08-24",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "product",
+      "actors": [
+        "Rebellions",
+        "Samsung Foundry"
+      ],
+      "summary": "Four compute chiplets joined by UCIe-Advanced on Samsung SF4X, in CoWoS-S packaging, with 144 GB of HBM3E. Rebellions claims H200-class output at lower power.",
+      "metrics": [
+        {
+          "name": "HBM3E",
+          "value": 144,
+          "unit": "GB",
+          "basis": "vendor claim"
+        }
+      ],
+      "sources": [
+        "sth-rebel-quad",
+        "th-isscc-rebel100",
+        "rebellions-squeezebits"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "KR"
+      ],
+      "supply_chain": {
+        "avoids_hbm": false,
+        "memory": "HBM3E 144 GB"
+      },
+      "caveat": "Performance claims are the vendor's; reported board power ranges from about 300 W to 600 W. Rebellions bought SqueezeBits (compression and vLLM serving software) on 2026-06-30 to build out the software side."
+    },
+    {
+      "id": "rngd",
+      "lane": "korean-stack",
+      "label": "FuriosaAI RNGD",
+      "date": "2024-08-26",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "product",
+      "actors": [
+        "FuriosaAI",
+        "TSMC"
+      ],
+      "summary": "Tensor-contraction inference chip on TSMC 5nm: 256 MB on-chip SRAM plus 48 GB of HBM3 at 1.5 TB/s. Unveiled at Hot Chips 2024; LG (for EXAONE), Samsung SDS and Upstage are named customers.",
+      "metrics": [
+        {
+          "name": "cards 2026",
+          "value": 20000,
+          "unit": "units",
+          "basis": "vendor claim, company plan"
+        },
+        {
+          "name": "cards 2027",
+          "value": 40000,
+          "unit": "units",
+          "basis": "vendor claim, company plan, lower bound"
+        }
+      ],
+      "sources": [
+        "furiosa-rngd-hc2024",
+        "eenews-rngd",
+        "furiosa-series-d",
+        "ktd-rngd-hbm"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "KR"
+      ],
+      "supply_chain": {
+        "avoids_hbm": false,
+        "memory": "HBM3 48 GB"
+      },
+      "caveat": "Mass production began in Jan 2026, about 17 months after the unveiling. Unit plans (20,000 in 2026, 40,000+ in 2027) are the company's.",
+      "corrections": [
+        {
+          "on": "2026-12-28",
+          "field": "date",
+          "was": "2026-01",
+          "now": "2024-08-26",
+          "source": "furiosa-rngd-hc2024",
+          "note": "Dated to first release; mass production moved to the caveat (editor review, PR #12)."
+        }
+      ]
+    },
+    {
+      "id": "furiosa-gen3",
+      "lane": "korean-stack",
+      "label": "FuriosaAI third generation",
+      "date": "2027",
+      "date_precision": "window",
+      "date_status": "speculative",
+      "kind": "expected",
+      "actors": [
+        "FuriosaAI",
+        "Broadcom"
+      ],
+      "summary": "Third-generation accelerator on a 2nm process, developed with Broadcom. No memory type or date announced.",
+      "metrics": [],
+      "sources": [
+        "beinsure-furiosa",
+        "jpr-furiosa-series-d"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "KR"
+      ],
+      "window": {
+        "from": "2027-07",
+        "to": "2028-12"
+      },
+      "board_date": "2027-12",
+      "caveat": "Funded by the $620M Series D (Oct 2026; the state National Growth Fund put in $280M). The window is a placement hint, not a forecast."
+    },
+    {
+      "id": "samsung-hbm-pim",
+      "lane": "pim",
+      "label": "Samsung HBM-PIM (Aquabolt-XL)",
+      "date": "2021-02",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "product",
+      "actors": [
+        "Samsung"
+      ],
+      "summary": "HBM2 with compute units beside the banks; the first PIM proof of concept in a commercial memory line.",
+      "metrics": [],
+      "sources": [
+        "sth-lpddr5x-pim"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "KR"
+      ]
+    },
+    {
+      "id": "sk-gddr6-aim",
+      "lane": "pim",
+      "label": "SK hynix GDDR6-AiM",
+      "date": "2022-02-16",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "product",
+      "actors": [
+        "SK hynix"
+      ],
+      "summary": "GDDR6 that does matrix-vector multiplies in memory. SK hynix claimed up to 16x speed on those ops and 80% less power.",
+      "metrics": [
+        {
+          "name": "speedup",
+          "value": 16,
+          "unit": "x",
+          "basis": "vendor claim, matrix-vector ops"
+        }
+      ],
+      "sources": [
+        "tpu-gddr6-aim"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "KR"
+      ]
+    },
+    {
+      "id": "samsung-lpddr5x-pim",
+      "lane": "pim",
+      "label": "Samsung LPDDR5X-PIM",
+      "date": "2026-08",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "expected",
+      "actors": [
+        "Samsung"
+      ],
+      "summary": "The industry's first LPDDR5X-PIM, at the validation stage. On an unnamed edge accelerator running an LLM: 2.28x faster inference and 3.01x token throughput versus plain LPDDR5X.",
+      "metrics": [
+        {
+          "name": "token throughput",
+          "value": 3.01,
+          "unit": "x",
+          "basis": "vendor claim"
+        }
+      ],
+      "sources": [
+        "th-lpddr5x-pim",
+        "sth-lpddr5x-pim",
+        "herald-lpddr5x-pim"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "KR"
+      ],
+      "supply_chain": {
+        "avoids_hbm": true,
+        "memory": "LPDDR5X-PIM"
+      },
+      "caveat": "Vendor results. Outputs still differ slightly from the baseline and accuracy is being tuned."
+    },
+    {
+      "id": "dx-m2",
+      "lane": "lpddr",
+      "label": "DeepX DX-M2",
+      "date": "2026-11",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "expected",
+      "actors": [
+        "DeepX",
+        "Samsung Foundry"
+      ],
+      "summary": "Edge NPU taped out on Samsung 2nm (SF2P) with Samsung LPDDR5X-PIM: 80 TOPS at about 5 W, aimed at 20-100B models, under $50. First silicon Mar 2027; initial shipments Q4 2027, full production 2028.",
+      "metrics": [
+        {
+          "name": "compute",
+          "value": 80,
+          "unit": "TOPS",
+          "basis": "vendor claim, design target"
+        },
+        {
+          "name": "power",
+          "value": 5,
+          "unit": "W",
+          "basis": "vendor claim, design target"
+        },
+        {
+          "name": "PIM speedup, Llama 3.1 8B",
+          "value": 6.7,
+          "unit": "x tokens/s at 2.7x power",
+          "basis": "vendor claim, simulation"
+        }
+      ],
+      "sources": [
+        "jpr-dx-m2",
+        "dealroom-dx-m2"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "KR"
+      ],
+      "supply_chain": {
+        "avoids_hbm": true,
+        "memory": "LPDDR5X-PIM"
+      },
+      "caveat": "Tape-out only. All performance figures are pre-silicon; DeepX says they must be verified on first silicon."
+    },
+    {
+      "id": "ap-npu-pim",
+      "lane": "convergence",
+      "label": "Edge NPU on PIM memory",
+      "date": "2027",
+      "date_precision": "window",
+      "date_status": "speculative",
+      "kind": "adjacent_possible",
+      "actors": [],
+      "summary": "Move the decode-time matrix-vector work into LPDDR memory with compute in it, and leave the NPU for the rest: an edge path to LLM inference with no HBM.",
+      "metrics": [],
+      "sources": [],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "KR"
+      ],
+      "combines": [
+        "samsung-lpddr5x-pim",
+        "dx-m2"
+      ],
+      "window": {
+        "from": "2027-07",
+        "to": "2028-12"
+      },
+      "board_date": "2028-03",
+      "why_now": "Both parts come from Korean firms on one foundry, and PIM targets exactly the memory-bound decode step.",
+      "catch": "PIM needs software that splits kernels between NPU and memory, and only Samsung sells LPDDR5X-PIM. DX-M2 is the first design but has no silicon yet."
+    },
+    {
+      "id": "sk-hbm4-rubin",
+      "lane": "memory-supply",
+      "label": "SK hynix HBM4 for Vera Rubin",
+      "date": "2026-06",
+      "date_precision": "month",
+      "date_status": "estimated",
+      "kind": "product",
+      "actors": [
+        "SK hynix",
+        "Nvidia"
+      ],
+      "summary": "First qualified HBM4 shipped to Nvidia for Vera Rubin, ramping from Sep 2026. Reported to hold about two-thirds of Nvidia's HBM4 orders.",
+      "metrics": [],
+      "sources": [
+        "trendforce-hbm4-share",
+        "technews-hbm4-ship"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "KR"
+      ],
+      "supply_chain": {
+        "avoids_hbm": false,
+        "memory": "HBM4"
+      },
+      "caveat": "Share figures come from industry sources, not SK hynix or Nvidia."
+    },
+    {
+      "id": "hbf",
+      "lane": "memory-supply",
+      "label": "High Bandwidth Flash (HBF)",
+      "date": "2027-Q1",
+      "date_precision": "quarter",
+      "date_status": "expected",
+      "kind": "expected",
+      "actors": [
+        "Sandisk",
+        "SK hynix"
+      ],
+      "summary": "NAND stacked like HBM: Sandisk claims HBM-like bandwidth at 8-16x the capacity. Sandisk and SK hynix signed an MoU to standardise it (Aug 2025).",
+      "metrics": [],
+      "sources": [
+        "sandisk-hbf"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "US",
+        "KR"
+      ],
+      "supply_chain": {
+        "avoids_hbm": true,
+        "memory": "HBF (NAND)"
+      },
+      "caveat": "Sandisk targeted HBF samples in 2H 2026 and first inference devices in early 2027; not yet checked whether samples shipped."
+    },
+    {
+      "id": "samsung-hbm4",
+      "lane": "memory-supply",
+      "label": "Samsung HBM4 for Vera Rubin",
+      "date": "2026-Q1",
+      "date_precision": "quarter",
+      "date_status": "estimated",
+      "kind": "product",
+      "actors": [
+        "Samsung",
+        "Nvidia"
+      ],
+      "summary": "Named an HBM4 supplier for Nvidia Vera Rubin alongside SK hynix, with shipments from about March 2026. TrendForce projects Samsung at 28% of 2026 HBM bit output, SK hynix at 50%.",
+      "metrics": [
+        {
+          "name": "HBM bit share 2026",
+          "value": 28,
+          "unit": "%",
+          "basis": "reported, TrendForce projection"
+        }
+      ],
+      "sources": [
+        "trendforce-hbm4-suppliers"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "KR"
+      ],
+      "supply_chain": {
+        "avoids_hbm": false,
+        "memory": "HBM4"
+      },
+      "caveat": "Supplier lists and shares come from industry sources, not Samsung or Nvidia."
     }
   ],
   "edges": [
@@ -3077,6 +3739,109 @@
       "from": "prh-theorem",
       "to": "prh-vacuous",
       "type": "critiques"
+    },
+    {
+      "id": "deepseekmoe--builds_on--ax-k1",
+      "from": "deepseekmoe",
+      "to": "ax-k1",
+      "type": "builds_on"
+    },
+    {
+      "id": "ax-k1--builds_on--ax-k2",
+      "from": "ax-k1",
+      "to": "ax-k2",
+      "type": "builds_on"
+    },
+    {
+      "id": "mla--builds_on--ax-k2",
+      "from": "mla",
+      "to": "ax-k2",
+      "type": "builds_on"
+    },
+    {
+      "id": "dsa--builds_on--ax-k2",
+      "from": "dsa",
+      "to": "ax-k2",
+      "type": "builds_on",
+      "note": "Inferred from the indexer and top-k design"
+    },
+    {
+      "id": "longformer--builds_on--k-exaone",
+      "from": "longformer",
+      "to": "k-exaone",
+      "type": "builds_on",
+      "note": "Sliding-window local attention"
+    },
+    {
+      "id": "k-exaone--builds_on--k-exaone-2",
+      "from": "k-exaone",
+      "to": "k-exaone-2",
+      "type": "builds_on"
+    },
+    {
+      "id": "deepseekmoe--builds_on--solar-open",
+      "from": "deepseekmoe",
+      "to": "solar-open",
+      "type": "builds_on"
+    },
+    {
+      "id": "solar-open--builds_on--solar-open-2",
+      "from": "solar-open",
+      "to": "solar-open-2",
+      "type": "builds_on"
+    },
+    {
+      "id": "gated-deltanet--builds_on--solar-open-2",
+      "from": "gated-deltanet",
+      "to": "solar-open-2",
+      "type": "builds_on",
+      "note": "Kimi Delta Attention extends gated DeltaNet"
+    },
+    {
+      "id": "kr-sovereign-program--enables--ax-k1",
+      "from": "kr-sovereign-program",
+      "to": "ax-k1",
+      "type": "enables"
+    },
+    {
+      "id": "kr-sovereign-program--enables--k-exaone",
+      "from": "kr-sovereign-program",
+      "to": "k-exaone",
+      "type": "enables"
+    },
+    {
+      "id": "kr-sovereign-program--enables--solar-open",
+      "from": "kr-sovereign-program",
+      "to": "solar-open",
+      "type": "enables"
+    },
+    {
+      "id": "rngd--builds_on--furiosa-gen3",
+      "from": "rngd",
+      "to": "furiosa-gen3",
+      "type": "builds_on"
+    },
+    {
+      "id": "samsung-hbm-pim--builds_on--samsung-lpddr5x-pim",
+      "from": "samsung-hbm-pim",
+      "to": "samsung-lpddr5x-pim",
+      "type": "builds_on"
+    },
+    {
+      "id": "samsung-lpddr5x-pim--would_combine--ap-npu-pim",
+      "from": "samsung-lpddr5x-pim",
+      "to": "ap-npu-pim",
+      "type": "would_combine"
+    },
+    {
+      "id": "dx-m2--realizes--ap-npu-pim",
+      "from": "dx-m2",
+      "to": "ap-npu-pim",
+      "type": "realizes",
+      "note": "Partly: taped out with LPDDR5X-PIM, not yet shipped",
+      "sources": [
+        "jpr-dx-m2"
+      ]
     }
   ],
   "story": [
@@ -4350,6 +5115,230 @@
       "url": "https://huggingface.co/deepseek-ai/DeepSeek-V2-Lite",
       "publisher": "Hugging Face",
       "date": null
+    },
+    {
+      "id": "semianalysis-korea-sovereign",
+      "title": "Korea's Trillion-Dollar Sovereign AI Investment: Nvidia Wins, Hynix Loses",
+      "url": "https://newsletter.semianalysis.com/p/koreas-trillion-dollar-sovereign",
+      "publisher": "SemiAnalysis",
+      "date": "2026-09-01"
+    },
+    {
+      "id": "arxiv-2601.09200",
+      "title": "A.X K1 Technical Report",
+      "url": "https://arxiv.org/abs/2601.09200",
+      "publisher": "SK Telecom",
+      "date": "2026-01-15"
+    },
+    {
+      "id": "hf-ax-k2",
+      "title": "A.X K2 model card",
+      "url": "https://huggingface.co/skt/A.X-K2",
+      "publisher": "SK Telecom",
+      "date": "2026-07-30"
+    },
+    {
+      "id": "rcr-ax-k2",
+      "title": "SK Telecom's A.X K2 is South Korea's biggest bet yet on sovereign AI",
+      "url": "https://rcrwireless.com/20260730/ai/sk-telecom-a-x-k2",
+      "publisher": "RCR Wireless",
+      "date": "2026-07-30"
+    },
+    {
+      "id": "arxiv-2601.01739",
+      "title": "K-EXAONE Technical Report",
+      "url": "https://arxiv.org/abs/2601.01739",
+      "publisher": "LG AI Research",
+      "date": "2026-01"
+    },
+    {
+      "id": "arxiv-2608.04505",
+      "title": "K-EXAONE 2.0 Technical Report",
+      "url": "https://arxiv.org/abs/2608.04505",
+      "publisher": "LG AI Research",
+      "date": "2026-08-05"
+    },
+    {
+      "id": "arxiv-2601.07022",
+      "title": "Solar Open Technical Report",
+      "url": "https://arxiv.org/abs/2601.07022",
+      "publisher": "Upstage",
+      "date": "2026-01-05"
+    },
+    {
+      "id": "arxiv-2607.20062",
+      "title": "Solar Open 2 Technical Report",
+      "url": "https://arxiv.org/abs/2607.20062",
+      "publisher": "Upstage",
+      "date": "2026-07-22"
+    },
+    {
+      "id": "kt-solar-open-2",
+      "title": "Upstage unveils Solar Open 2",
+      "url": "https://www.koreatimes.co.kr/business/companies/20260723/upstage-unveils-solar-open-2-open-weight-ai-model-built-for-autonomous-tasks",
+      "publisher": "The Korea Times",
+      "date": "2026-07-23"
+    },
+    {
+      "id": "raschka-solar-open-2",
+      "title": "Solar Open 2 (LLM Architecture Gallery)",
+      "url": "https://sebastianraschka.com/llm-architecture-gallery/models/solar-open-2/",
+      "publisher": "Sebastian Raschka",
+      "date": null
+    },
+    {
+      "id": "sth-rebel-quad",
+      "title": "Rebellions REBEL-Quad UCIe and 144GB HBM3E Accelerator at Hot Chips 2025",
+      "url": "https://www.servethehome.com/rebellions-rebel-quad-ucie-and-144gb-hbm3e-accelerator-at-hot-chips-2025/",
+      "publisher": "ServeTheHome",
+      "date": "2025-08-24"
+    },
+    {
+      "id": "th-isscc-rebel100",
+      "title": "ISSCC 2026: Rebellions details Rebel100",
+      "url": "https://www.tomshardware.com/tech-industry/semiconductors/isscc-2026-rebellions-ucie-rebel-100",
+      "publisher": "Tom's Hardware",
+      "date": "2026-02"
+    },
+    {
+      "id": "rebellions-squeezebits",
+      "title": "Rebellions acquires SqueezeBits",
+      "url": "https://rebellions.ai/newsroom/rebellions_squeezebits_acquisition_260630/",
+      "publisher": "Rebellions",
+      "date": "2026-06-30"
+    },
+    {
+      "id": "furiosa-series-d",
+      "title": "FuriosaAI closes $620M Series D",
+      "url": "https://storagenewsletter.com/2026/12/16/furiosaai-closes-620m-series-d-to-scale-efficient-production-ready-ai-inference",
+      "publisher": "FuriosaAI (via StorageNewsletter)",
+      "date": "2026-10-28"
+    },
+    {
+      "id": "jpr-furiosa-series-d",
+      "title": "FuriosaAI raises $620 million for RNGD",
+      "url": "https://www.jonpeddie.com/news/furiosaai-raises-620-million-for-rngd/",
+      "publisher": "Jon Peddie Research",
+      "date": "2026-10-29"
+    },
+    {
+      "id": "ktd-rngd-hbm",
+      "title": "FuriosaAI expands RNGD production and HBM3E lineup",
+      "url": "https://koreatechdesk.com/furiosaai-rngd-production-ai-inference-commercialization-korea",
+      "publisher": "KoreaTechDesk",
+      "date": "2026"
+    },
+    {
+      "id": "sth-lpddr5x-pim",
+      "title": "Samsung LPDDR5X-PIM at Hot Chips 2026",
+      "url": "https://www.servethehome.com/samsung-lpddr5x-pim-at-hot-chips-2026/",
+      "publisher": "ServeTheHome",
+      "date": "2026-08"
+    },
+    {
+      "id": "th-lpddr5x-pim",
+      "title": "Hot Chips 2026: Samsung LPDDR5X-PIM",
+      "url": "https://www.tomshardware.com/pc-components/dram/hot-chips-2026-samsung-makes-lpddr5x-smart-with-logic-unit-in-memory-lpddr5x-pim-is-3-01x-faster-than-lpddr5x-in-ai-inference-with-8x-the-bandwidth",
+      "publisher": "Tom's Hardware",
+      "date": "2026-08"
+    },
+    {
+      "id": "herald-lpddr5x-pim",
+      "title": "Samsung Electronics' world-first LPDDR5X-PIM",
+      "url": "https://biz.heraldcorp.com/article/10852465",
+      "publisher": "The Korea Herald",
+      "date": "2026-08"
+    },
+    {
+      "id": "tpu-gddr6-aim",
+      "title": "SK hynix Develops PIM, the GDDR6-AiM",
+      "url": "https://techpowerup.com/292045/sk-hynix-develops-pim-next-generation-ai-accelerator-the-gddr6-aim",
+      "publisher": "TechPowerUp",
+      "date": "2022-02-16"
+    },
+    {
+      "id": "jpr-dx-m2",
+      "title": "DeepX tapes out 2nm edge NPU",
+      "url": "https://www.jonpeddie.com/news/deepx-tapes-out-2nm-edge-npu/",
+      "publisher": "Jon Peddie Research",
+      "date": "2026-11"
+    },
+    {
+      "id": "dealroom-dx-m2",
+      "title": "DeepX tapes out $50 edge AI chip to run big models at 5W",
+      "url": "https://dealroom.co/news/172722-deepx-tapes-out-50-edge-ai-chip-to-run-big-models-at-5w/",
+      "publisher": "Dealroom",
+      "date": "2026-11"
+    },
+    {
+      "id": "trendforce-hbm4-share",
+      "title": "SK hynix reportedly to supply about two-thirds of NVIDIA HBM4",
+      "url": "https://www.trendforce.com/news/2026/01/28/news-sk-hynix-reportedly-to-supply-about-two-thirds-of-nvidia-hbm4-samsung-targets-early-delivery/",
+      "publisher": "TrendForce",
+      "date": "2026-01-28"
+    },
+    {
+      "id": "technews-hbm4-ship",
+      "title": "SK hynix achieves rapid mass production of 12-layer HBM4",
+      "url": "https://finance.technews.tw/2026/07/15/sk-hynix-achieves-rapid-mass-production-of-12-layer-stacked-hbm4-chips/",
+      "publisher": "TechNews",
+      "date": "2026-07-15"
+    },
+    {
+      "id": "sandisk-hbf",
+      "title": "Scaling the Memory Wall: Sandisk High Bandwidth Flash for AI Inferencing",
+      "url": "https://www.sandisk.com/company/newsroom/blogs/2025/scaling-beyond-the-wall-inside-sandisks-high-bandwidth-flash-for-ai",
+      "publisher": "Sandisk",
+      "date": "2025-08"
+    },
+    {
+      "id": "hf-k-exaone",
+      "title": "K-EXAONE-236B-A23B model card",
+      "url": "https://huggingface.co/LGAI-EXAONE/K-EXAONE-236B-A23B",
+      "publisher": "LG AI Research",
+      "date": "2026-01"
+    },
+    {
+      "id": "vllm-exaone-mtp",
+      "title": "vLLM exaone_moe_mtp (speculative decoding)",
+      "url": "https://docs.vllm.ai/en/v0.35.0/api/vllm/model_executor/models/exaone_moe_mtp/",
+      "publisher": "vLLM",
+      "date": null
+    },
+    {
+      "id": "hf-k-exaone-2",
+      "title": "K-EXAONE-2.0-750B-A37B model card",
+      "url": "https://huggingface.co/LGAI-EXAONE/K-EXAONE-2.0-750B-A37B",
+      "publisher": "LG AI Research",
+      "date": "2026-07-31"
+    },
+    {
+      "id": "furiosa-rngd-hc2024",
+      "title": "FuriosaAI unveils RNGD at Hot Chips 2024",
+      "url": "https://furiosa.ai/blog/furiosaai-rngd-hot-chips-2024",
+      "publisher": "FuriosaAI",
+      "date": "2024-08-26"
+    },
+    {
+      "id": "eenews-rngd",
+      "title": "FuriosaAI unveils power-efficient AI processor at Hot Chips",
+      "url": "https://www.eenewseurope.com/en/furiosaai-unveils-power-efficient-ai-processor-at-hot-chips/",
+      "publisher": "eeNews Europe",
+      "date": "2024-08"
+    },
+    {
+      "id": "beinsure-furiosa",
+      "title": "FuriosaAI raises $620 mn in Series D at $2.9 bn valuation",
+      "url": "https://beinsure.com/news/furiosaai-raises-620mn-in-series-d/",
+      "publisher": "Beinsure",
+      "date": "2026-10"
+    },
+    {
+      "id": "trendforce-hbm4-suppliers",
+      "title": "Samsung, SK hynix reportedly tapped as NVIDIA Rubin HBM4 suppliers",
+      "url": "https://www.trendforce.com/news/2026/03/09/news-samsung-sk%e2%80%afhynix-reportedly-tapped-as-nvidia-rubin-hbm4-suppliers-shipments-could-start-in-march/",
+      "publisher": "TrendForce",
+      "date": "2026-03-09"
     }
   ]
 }
