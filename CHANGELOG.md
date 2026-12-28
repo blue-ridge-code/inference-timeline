@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Chips and harness (D-020)
+- Added custom HBM accelerators: Google TPU Ironwood and TPU 8i, AWS Trainium3 and Trainium4, Microsoft Maia 200 and Maia 300, Meta MTIA 450 and 500. Added Google Tensor G5 to the LPDDR lane with a community benchmark showing decode barely gains from the TPU.
+- SRAM-first: split the combined Groq/Cerebras node into GroqChip 1 and Cerebras WSE-3 (old id kept as an umbrella), added Cerebras CS-4 and Groq 3 LPX production; corrected Groq 3, the Nvidia-Groq deal, Trainium3SR (512 GB SRAM is per rack; KV in DDR5) and Positron (memory per chip), with corrections logged.
+- Added d-Matrix Raptor (compute bonded on custom DRAM) to *Compute in or on memory*, and Corsair's production status.
+- New lane *Harness: route, compress, decide*: FrugalGPT, LLMLingua, LLMLingua-2, RouteLLM, Jev, Jev-as-a-judge cascade, and open decision models (Clef, Strands Decider).
+
 ### Lanes (D-019)
 - Lanes now describe technical approaches. Retired *Domestic Chinese stack* and *Korean NPUs and software*; their chips (Ascend 910B/950PR/950DT, DeepInfer, REBEL-Quad, RNGD, FuriosaAI Gen 3) moved to the new *Custom HBM accelerators* lane with region tags. *Processing in memory* is renamed *Compute in or on memory*.
 

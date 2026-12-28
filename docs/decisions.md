@@ -27,6 +27,24 @@ Every entry links its proof — the decision file, ledger or run record, and rel
 
 ## Entries
 
+## D-020 | 2026-12-28 | Scope stays generative inference; add a harness lane
+
+Status: active
+Evidence:
+  - Notes: [docs/research/chips-and-harness.md](research/chips-and-harness.md)
+Context: Paul asked whether the map needs separate lanes for LLMs and for ranking or
+classifier models, and asked to review Jev-style decision models as harness steps.
+Decision: No ranking lane. Ranking and recommendation inference is bound by random
+embedding-table lookups, not by streaming weights and KV cache, so it would be a second
+map. Ranking-only chips (MTIA 100-300) stay off; mixed chips note it in a caveat.
+Classifiers that cut what a big model reads or writes get a new lane in the Decoding
+family, *Harness: route, compress, decide* (cascades, routers, prompt compression,
+decision models such as Jev). JEPA stays in its own lanes.
+Consequences: The thesis gains a third route: emit fewer tokens by not generating at
+all. Gains there are reported as cost or calls avoided, not bytes per token.
+Revisit when: A ranking workload shares a bottleneck with LLM decode, or a decision
+model publishes its architecture.
+
 ## D-019 | 2026-12-28 | Lanes are technical approaches; nations are tags
 
 Status: active
