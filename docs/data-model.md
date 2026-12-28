@@ -35,6 +35,7 @@ Dates are partial ISO dates: `2026`, `2026-05`, `2026-05-18`, or a quarter `2026
 | Field | Meaning |
 |---|---|
 | `verified_on` | Last date someone checked the node against its sources. `null` means not rechecked. |
+| `regions` | Optional ISO 3166-1 alpha-2 codes for where the work comes from, such as `["KR"]`. Names live in `vocab.region`. The site's Region filter lights up tagged nodes; untagged nodes are never assumed to belong anywhere. |
 | `corrections[]` | Append-only log: `{on, field, was, now, source, note}` |
 | `predictions[]` | Ids of predictions that reference this node |
 

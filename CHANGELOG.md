@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Korea tracker
+- Nodes may carry `regions` (ISO country codes), with names in `vocab.region`. The timeline has a **Region** filter (`?region=KR` in the URL), the detail panel shows the region, and the Add form takes regions.
+- Added 20 Korea-tagged nodes, 3 lanes (*Processing in memory*, *Korean sovereign stack*, *Memory supply (HBM, HBF)*), 19 edges and 29 sources: SKT A.X K1/K2, LG K-EXAONE 1 and 2, Upstage Solar Open 1 and 2, Rebellions REBEL-Quad and SqueezeBits, FuriosaAI RNGD and its third generation, Samsung and SK hynix PIM, DeepX DX-M2, SK hynix HBM4, HBF, the sovereign model program and its phase-2 cut, the data-centre plan, and one adjacent-possible node (edge NPU on PIM memory). No predictions added.
+- Watch list and pushback on the thesis: `docs/research/korea-tracker.md`.
+
 ### Predictions
 - Withdrew `p-hardwired-hybrid` and replaced it with `p-hardwired-kv-light`, which has explicit measures, a resolution rule, and a check-by date of 2027-12-31 chosen from the HC2 and AMD timeline. The 128K on-chip context criterion was physically out of reach and has been replaced by a relative target of 4x HC1's context, served without HBM.
 
