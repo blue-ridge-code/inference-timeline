@@ -19,7 +19,7 @@ move memory off HBM. Korea sits on both sides of that bet.
   paywall and is not confirmed here.
 - **Its own NPUs still use HBM.** REBEL-Quad (144 GB HBM3E, CoWoS-S packaging) and RNGD
   (48 GB HBM3) compete with GPUs on cost and power, not on the memory bottleneck. They sit
-  in the *Korean NPUs and software* lane, not in the LPDDR lane.
+  in the *Custom HBM accelerators* lane with the Ascend and hyperscaler chips, not in the LPDDR lane.
 - **Its answer to "move fewer bytes" is processing in memory.** Samsung's LPDDR5X-PIM and
   SK hynix's AiM do the decode-time matrix-vector work inside the DRAM. DeepX's DX-M2 is
   taped out with LPDDR5X-PIM, which partly realizes the adjacent-possible node "edge NPU on

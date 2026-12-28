@@ -254,15 +254,6 @@
       "open_end": true
     },
     {
-      "id": "domestic",
-      "family": "hardware",
-      "name": "Domestic Chinese stack",
-      "question": "Ascend chips, domestic HBM, own software",
-      "order": 13,
-      "open_start": true,
-      "open_end": true
-    },
-    {
       "id": "photonic",
       "family": "hardware",
       "name": "Photonic & analog compute",
@@ -310,18 +301,9 @@
     {
       "id": "pim",
       "family": "hardware",
-      "name": "Processing in memory",
-      "question": "Do the matrix-vector math inside the DRAM",
+      "name": "Compute in or on memory",
+      "question": "Do the math inside the DRAM, or stack the compute directly on it",
       "order": 11.5,
-      "open_start": true,
-      "open_end": true
-    },
-    {
-      "id": "korean-stack",
-      "family": "hardware",
-      "name": "Korean NPUs and software",
-      "question": "Domestic inference chips (still on HBM) and their serving software",
-      "order": 13.5,
       "open_start": true,
       "open_end": true
     },
@@ -331,6 +313,15 @@
       "name": "Memory supply (HBM, HBF)",
       "question": "Who makes the memory most accelerators still need?",
       "order": 13.7,
+      "open_start": true,
+      "open_end": true
+    },
+    {
+      "id": "hbm-asic",
+      "family": "hardware",
+      "name": "Custom HBM accelerators",
+      "question": "Own silicon that still streams weights and cache from HBM",
+      "order": 13,
       "open_start": true,
       "open_end": true
     }
@@ -1730,7 +1721,7 @@
     },
     {
       "id": "ascend-910b",
-      "lane": "domestic",
+      "lane": "hbm-asic",
       "label": "Ascend 910B",
       "date": "2023-08",
       "date_precision": "month",
@@ -1746,11 +1737,14 @@
         "reuters-910b"
       ],
       "verified_on": "2026-12-15",
-      "caveat": "Huawei never formally announced the 910B; the date is when orders and drivers surfaced (Baidu order, Aug 2023)."
+      "caveat": "Huawei never formally announced the 910B; the date is when orders and drivers surfaced (Baidu order, Aug 2023).",
+      "regions": [
+        "CN"
+      ]
     },
     {
       "id": "ascend-950pr-v4",
-      "lane": "domestic",
+      "lane": "hbm-asic",
       "label": "Ascend 950PR + DeepSeek-V4",
       "date": "2026-04",
       "date_precision": "month",
@@ -1769,11 +1763,14 @@
       "supply_chain": {
         "avoids_hbm": false,
         "memory": "domestic HBM"
-      }
+      },
+      "regions": [
+        "CN"
+      ]
     },
     {
       "id": "ascend-950dt",
-      "lane": "domestic",
+      "lane": "hbm-asic",
       "label": "160k Ascend 950DT order",
       "date": "2026-09-06",
       "date_precision": "day",
@@ -1794,11 +1791,14 @@
         "memory": "domestic HBM, 4 TB/s"
       },
       "verified_on": "2026-12-15",
-      "caveat": "Reported plan, not delivered; 950DT was slated to ship Q4 2026 and delivery may take over a year."
+      "caveat": "Reported plan, not delivered; 950DT was slated to ship Q4 2026 and delivery may take over a year.",
+      "regions": [
+        "CN"
+      ]
     },
     {
       "id": "deepinfer",
-      "lane": "domestic",
+      "lane": "hbm-asic",
       "label": "DeepInfer open-sourced",
       "date": "2026-10-20",
       "date_precision": "day",
@@ -1831,6 +1831,9 @@
       "verified_on": "2026-12-15",
       "predictions": [
         "p-split-supply"
+      ],
+      "regions": [
+        "CN"
       ]
     },
     {
@@ -2557,7 +2560,7 @@
     },
     {
       "id": "kr-sovereign-program",
-      "lane": "korean-stack",
+      "lane": "core",
       "label": "Sovereign foundation-model program",
       "date": "2025-08",
       "date_precision": "month",
@@ -2575,7 +2578,7 @@
       "regions": [
         "KR"
       ],
-      "caveat": "Context node. Its budget (about $350M) and roughly 3,000 rented H100-equivalents pay for training, not inference."
+      "caveat": "Context node. Its budget (about $350M) and roughly 3,000 rented H100-equivalents pay for training, not inference. Placed in the core lane as context; it is a funding program, not a technique."
     },
     {
       "id": "ax-k1",
@@ -2820,7 +2823,7 @@
     },
     {
       "id": "rebel-quad",
-      "lane": "korean-stack",
+      "lane": "hbm-asic",
       "label": "Rebellions REBEL-Quad (Rebel100)",
       "date": "2025-08-24",
       "date_precision": "day",
@@ -2856,7 +2859,7 @@
     },
     {
       "id": "rngd",
-      "lane": "korean-stack",
+      "lane": "hbm-asic",
       "label": "FuriosaAI RNGD",
       "date": "2024-08-26",
       "date_precision": "day",
@@ -2909,7 +2912,7 @@
     },
     {
       "id": "furiosa-gen3",
-      "lane": "korean-stack",
+      "lane": "hbm-asic",
       "label": "FuriosaAI third generation",
       "date": "2027",
       "date_precision": "window",
@@ -2919,10 +2922,11 @@
         "FuriosaAI",
         "Broadcom"
       ],
-      "summary": "Third-generation accelerator on a 2nm process, developed with Broadcom. No memory type or date announced.",
+      "summary": "Multi-die accelerator: a 2nm compute die with HBM4/HBM4E, packaged by Broadcom. Sampling targeted for 1H 2028.",
       "metrics": [],
       "sources": [
-        "beinsure-furiosa",
+        "bw-furiosa-broadcom",
+        "sedaily-furiosa-broadcom",
         "jpr-furiosa-series-d"
       ],
       "verified_on": "2026-12-28",
@@ -2930,10 +2934,10 @@
         "KR"
       ],
       "window": {
-        "from": "2027-07",
-        "to": "2028-12"
+        "from": "2028-01",
+        "to": "2028-06"
       },
-      "board_date": "2027-12",
+      "board_date": "2028-03",
       "caveat": "Funded by the $620M Series D (Oct 2026; the state National Growth Fund put in $280M). The window is a placement hint, not a forecast."
     },
     {
@@ -2996,19 +3000,27 @@
       "actors": [
         "Samsung"
       ],
-      "summary": "The industry's first LPDDR5X-PIM, at the validation stage. On an unnamed edge accelerator running an LLM: 2.28x faster inference and 3.01x token throughput versus plain LPDDR5X.",
+      "summary": "The industry's first LPDDR5X-PIM. Samsung measured 614 GB/s inside the memory against 76.8 GB/s at the pins, and 81.3 vs 27.0 tokens/s on Llama 3.1-8B (about 3x) on its own accelerator.",
       "metrics": [
         {
-          "name": "token throughput",
+          "name": "Llama 3.1-8B decode",
           "value": 3.01,
-          "unit": "x",
+          "unit": "x tokens/s",
+          "basis": "vendor claim, measured"
+        },
+        {
+          "name": "internal bandwidth",
+          "value": 614,
+          "unit": "GB/s",
           "basis": "vendor claim"
         }
       ],
       "sources": [
         "th-lpddr5x-pim",
         "sth-lpddr5x-pim",
-        "herald-lpddr5x-pim"
+        "herald-lpddr5x-pim",
+        "newstomato-pim-samples",
+        "zdnet-pim-deepx"
       ],
       "verified_on": "2026-12-28",
       "regions": [
@@ -3018,7 +3030,7 @@
         "avoids_hbm": true,
         "memory": "LPDDR5X-PIM"
       },
-      "caveat": "Vendor results. Outputs still differ slightly from the baseline and accuracy is being tuned."
+      "caveat": "Vendor measurements only. Sampling was expected in 2H 2026 but is unconfirmed, and there is no mass-production date. Made only by Samsung, customised for DeepX. Outputs still differ slightly from the baseline. Samsung's 2024 Mach-1 LPDDR inference chip has had no news since 2024."
     },
     {
       "id": "dx-m2",
@@ -3032,7 +3044,7 @@
         "DeepX",
         "Samsung Foundry"
       ],
-      "summary": "Edge NPU taped out on Samsung 2nm (SF2P) with Samsung LPDDR5X-PIM: 80 TOPS at about 5 W, aimed at 20-100B models, under $50. First silicon Mar 2027; initial shipments Q4 2027, full production 2028.",
+      "summary": "Edge NPU on Samsung 2nm (SF2P) with Samsung LPDDR5X-PIM: 80 TOPS at about 5 W, aimed at 20-100B models, under $50. Nov 2026 was a multi-project-wafer prototype hand-off; first silicon Mar 2027, volume target Q4 2027.",
       "metrics": [
         {
           "name": "compute",
@@ -3055,7 +3067,9 @@
       ],
       "sources": [
         "jpr-dx-m2",
-        "dealroom-dx-m2"
+        "dealroom-dx-m2",
+        "venturesquare-dx-m2",
+        "eetj-dx-m2"
       ],
       "verified_on": "2026-12-28",
       "regions": [
@@ -3065,7 +3079,7 @@
         "avoids_hbm": true,
         "memory": "LPDDR5X-PIM"
       },
-      "caveat": "Tape-out only. All performance figures are pre-silicon; DeepX says they must be verified on first silicon."
+      "caveat": "All performance figures are pre-silicon; the PIM gain is a DeepX simulation. The schedule has slipped about a year: in Jan 2026 DeepX said mass production would start at the end of 2026."
     },
     {
       "id": "ap-npu-pim",
@@ -3127,18 +3141,22 @@
       "id": "hbf",
       "lane": "memory-supply",
       "label": "High Bandwidth Flash (HBF)",
-      "date": "2027-Q1",
-      "date_precision": "quarter",
+      "date": "2027",
+      "date_precision": "year",
       "date_status": "expected",
       "kind": "expected",
       "actors": [
         "Sandisk",
         "SK hynix"
       ],
-      "summary": "NAND stacked like HBM: Sandisk claims HBM-like bandwidth at 8-16x the capacity. Sandisk and SK hynix signed an MoU to standardise it (Aug 2025).",
+      "summary": "NAND stacked like HBM, as a capacity tier for weights. Sandisk taped out the first die in Aug 2026 and targets inference product samples in 2027; an OCP spec (not JEDEC) came out the same month, with SK hynix as co-author.",
       "metrics": [],
       "sources": [
-        "sandisk-hbf"
+        "sandisk-hbf",
+        "storagereview-hbf-tapeout",
+        "trendforce-hbf-2027",
+        "trendforce-hbf-ocp",
+        "th-hbf-hotchips"
       ],
       "verified_on": "2026-12-28",
       "regions": [
@@ -3149,7 +3167,17 @@
         "avoids_hbm": true,
         "memory": "HBF (NAND)"
       },
-      "caveat": "Sandisk targeted HBF samples in 2H 2026 and first inference devices in early 2027; not yet checked whether samples shipped."
+      "caveat": "Volume estimates conflict: 2028 (analyst notes) to 2029-30 (Korean press). Replacing HBM with HBF cuts bandwidth; at Hot Chips 2026 it was described as a capacity tier, not cheap HBM. No device or customer announced.",
+      "corrections": [
+        {
+          "on": "2026-12-28",
+          "field": "date",
+          "was": "2027-Q1",
+          "now": "2027",
+          "source": "storagereview-hbf-tapeout",
+          "note": "Samples slipped from 2H 2026 to 2027 (issue #11)."
+        }
+      ]
     },
     {
       "id": "samsung-hbm4",
@@ -3184,6 +3212,128 @@
         "memory": "HBM4"
       },
       "caveat": "Supplier lists and shares come from industry sources, not Samsung or Nvidia."
+    },
+    {
+      "id": "motif-3",
+      "lane": "kv",
+      "label": "Motif 3 (GDLA)",
+      "date": "2026-08",
+      "date_precision": "month",
+      "date_status": "estimated",
+      "kind": "model",
+      "actors": [
+        "Motif Technologies"
+      ],
+      "summary": "314B MoE, 13.2B active. Grouped Differential Latent Attention caches keys and values as a 512-dim latent (like MLA) with differential heads; full attention every 4th layer, 128-token window on the rest. One MTP layer; NVFP4 weights.",
+      "metrics": [
+        {
+          "name": "total params",
+          "value": 314,
+          "unit": "B",
+          "basis": "authors' claim"
+        },
+        {
+          "name": "active params",
+          "value": 13.2,
+          "unit": "B",
+          "basis": "authors' claim"
+        },
+        {
+          "name": "KV latent",
+          "value": 512,
+          "unit": "dims",
+          "basis": "authors' claim"
+        },
+        {
+          "name": "KV per token, long context",
+          "value": 15,
+          "unit": "KiB at bf16",
+          "basis": "estimate (ours), assumes GDLA caches what MLA caches"
+        }
+      ],
+      "sources": [
+        "arxiv-2608.09119"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "KR"
+      ],
+      "caveat": "Final-weight release dates come from secondary sources. NC AI's VAETKI (Dec 2025) claimed a similar MLA plus local-global mix and 83% less KV memory, with no report and an unstated baseline."
+    },
+    {
+      "id": "socamm2",
+      "lane": "memory-supply",
+      "label": "SOCAMM2 for Vera Rubin",
+      "date": "2026-04-20",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "product",
+      "actors": [
+        "SK hynix",
+        "Samsung",
+        "Micron",
+        "Nvidia"
+      ],
+      "summary": "LPDDR5X server modules on Nvidia's Vera CPU: up to 1.5 TB per socket at about 1.2 TB/s, coherent with the GPU over NVLink-C2C. SK hynix began mass production of 192 GB modules in Apr 2026.",
+      "metrics": [
+        {
+          "name": "capacity per socket",
+          "value": 1.5,
+          "unit": "TB",
+          "basis": "vendor claim"
+        }
+      ],
+      "sources": [
+        "koreaherald-socamm2",
+        "nvidia-vera-guide",
+        "sammobile-socamm2"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "KR",
+        "US"
+      ],
+      "supply_chain": {
+        "avoids_hbm": true,
+        "memory": "LPDDR5X (SOCAMM2)"
+      },
+      "caveat": "Changes which memory holds overflow beyond HBM, not bytes per token. No Nvidia document assigns KV cache to it. Supply shares between Samsung, SK hynix and Micron are contested."
+    },
+    {
+      "id": "hbm4e",
+      "lane": "memory-supply",
+      "label": "HBM4E samples",
+      "date": "2026-06",
+      "date_precision": "month",
+      "date_status": "confirmed",
+      "kind": "expected",
+      "actors": [
+        "Samsung",
+        "SK hynix"
+      ],
+      "summary": "Samsung (May 29) and SK hynix (Jun 18) shipped 12-high HBM4E samples: 48 GB stacks at 16 Gbps per pin, with logic base dies built per customer. Mass production slated for 2027.",
+      "metrics": [
+        {
+          "name": "stack capacity",
+          "value": 48,
+          "unit": "GB",
+          "basis": "vendor claim"
+        }
+      ],
+      "sources": [
+        "koreaherald-hbm4e",
+        "koreatimes-hbm4e",
+        "hpcwire-hbm4e"
+      ],
+      "verified_on": "2026-12-28",
+      "regions": [
+        "KR"
+      ],
+      "supply_chain": {
+        "avoids_hbm": false,
+        "memory": "HBM4E"
+      },
+      "caveat": "TSMC 3nm for SK hynix's base die is reported, not confirmed."
     }
   ],
   "edges": [
@@ -3842,6 +3992,31 @@
       "sources": [
         "jpr-dx-m2"
       ]
+    },
+    {
+      "id": "mla--builds_on--motif-3",
+      "from": "mla",
+      "to": "motif-3",
+      "type": "builds_on"
+    },
+    {
+      "id": "longformer--builds_on--motif-3",
+      "from": "longformer",
+      "to": "motif-3",
+      "type": "builds_on",
+      "note": "Sliding-window local attention"
+    },
+    {
+      "id": "sk-hbm4-rubin--builds_on--hbm4e",
+      "from": "sk-hbm4-rubin",
+      "to": "hbm4e",
+      "type": "builds_on"
+    },
+    {
+      "id": "samsung-hbm4--builds_on--hbm4e",
+      "from": "samsung-hbm4",
+      "to": "hbm4e",
+      "type": "builds_on"
     }
   ],
   "story": [
@@ -5339,6 +5514,125 @@
       "url": "https://www.trendforce.com/news/2026/03/09/news-samsung-sk%e2%80%afhynix-reportedly-tapped-as-nvidia-rubin-hbm4-suppliers-shipments-could-start-in-march/",
       "publisher": "TrendForce",
       "date": "2026-03-09"
+    },
+    {
+      "id": "venturesquare-dx-m2",
+      "title": "DeepX DX-M2 MPW tape-out and schedule",
+      "url": "https://venturesquare.net/1135843",
+      "publisher": "VentureSquare",
+      "date": "2026-12-10"
+    },
+    {
+      "id": "eetj-dx-m2",
+      "title": "DEEPX at CES 2026: 80 TOPS under 5 W",
+      "url": "https://eetimes.itmedia.co.jp/ee/spv/2601/23/news067.html",
+      "publisher": "EE Times Japan",
+      "date": "2026-01-23"
+    },
+    {
+      "id": "newstomato-pim-samples",
+      "title": "Samsung LPDDR5X-PIM sampling plans",
+      "url": "https://newstomato.com/ReadNews.aspx?no=1300001",
+      "publisher": "News Tomato",
+      "date": "2026-05"
+    },
+    {
+      "id": "zdnet-pim-deepx",
+      "title": "DeepX CEO on Samsung LPDDR5X-PIM and LPDDR6-PIM",
+      "url": "https://zdnet.co.kr/view?no=20260604144929",
+      "publisher": "ZDNet Korea",
+      "date": "2026-06-04"
+    },
+    {
+      "id": "storagereview-hbf-tapeout",
+      "title": "Sandisk tapes out its first HBF memory die, targets 2027 for inference product samples",
+      "url": "https://www.storagereview.com/news/sandisk-tapes-out-its-first-hbf-memory-die-targets-2027-for-inference-product-samples",
+      "publisher": "StorageReview",
+      "date": "2026-08-18"
+    },
+    {
+      "id": "trendforce-hbf-2027",
+      "title": "Sandisk reportedly tapes out first HBF product, targets 2027 samples and 2028 production",
+      "url": "https://www.trendforce.com/news/2026/08/14/news-sandisk-reportedly-tapes-out-first-hbf-product-targets-2027-samples-and-2028-production/",
+      "publisher": "TrendForce",
+      "date": "2026-08-14"
+    },
+    {
+      "id": "trendforce-hbf-ocp",
+      "title": "SK hynix, Sandisk debut HBF standard",
+      "url": "https://www.trendforce.com/news/2026/08/04/sk-hynix-sandisk-debut-hbf-standard-to-challenge-ai-memory-bottlenecks-with-google-tenstorrent-support/",
+      "publisher": "TrendForce",
+      "date": "2026-08-04"
+    },
+    {
+      "id": "th-hbf-hotchips",
+      "title": "Hot Chips 2026: High Bandwidth Flash promises massive bandwidth and capacity, but its usability is extremely limited",
+      "url": "https://www.tomshardware.com/pc-components/ssds/hot-chips-2026-high-bandwidth-flash-promises-massive-bandwidth-and-capacity-but-its-usability-is-extremely-limited-new-memory-format-strikes-a-balance-between-hbm-and-nand-flash",
+      "publisher": "Tom's Hardware",
+      "date": "2026-08"
+    },
+    {
+      "id": "bw-furiosa-broadcom",
+      "title": "FuriosaAI partners with Broadcom to build next-generation inference platform",
+      "url": "https://www.businesswire.com/news/home/20260527775773/en/FuriosaAI-Partners-with-Broadcom-to-Build-Next-generation-Inference-Platform-for-the-Agentic-Era/",
+      "publisher": "FuriosaAI (BusinessWire)",
+      "date": "2026-05-27"
+    },
+    {
+      "id": "sedaily-furiosa-broadcom",
+      "title": "FuriosaAI partners with Broadcom to develop next generation",
+      "url": "https://en.sedaily.com/news/2026/05/28/furiosaai-partners-with-broadcom-to-develop-next-generation",
+      "publisher": "Seoul Economic Daily",
+      "date": "2026-05-28"
+    },
+    {
+      "id": "arxiv-2608.09119",
+      "title": "Motif 3 Technical Report",
+      "url": "https://arxiv.org/html/2608.09119v1",
+      "publisher": "Motif Technologies",
+      "date": "2026-08"
+    },
+    {
+      "id": "koreaherald-socamm2",
+      "title": "SK hynix begins mass production of SOCAMM2",
+      "url": "https://www.koreaherald.com/article/10721149",
+      "publisher": "The Korea Herald",
+      "date": "2026-04-20"
+    },
+    {
+      "id": "nvidia-vera-guide",
+      "title": "Vera CPU and Superchip performance tuning guide",
+      "url": "https://docs.nvidia.com/dccpu/vera-perf-tuning-guide/vera-cpu-and-superchip.html",
+      "publisher": "Nvidia",
+      "date": null
+    },
+    {
+      "id": "sammobile-socamm2",
+      "title": "Samsung to supply half of SOCAMM2 DRAM chips to Nvidia",
+      "url": "https://www.sammobile.com/news/samsung-supply-half-socamm2-dram-chips-nvidia/",
+      "publisher": "SamMobile",
+      "date": "2025-12"
+    },
+    {
+      "id": "koreaherald-hbm4e",
+      "title": "Samsung ships HBM4E samples",
+      "url": "https://www.koreaherald.com/article/10774401",
+      "publisher": "The Korea Herald",
+      "date": "2026-05-29"
+    },
+    {
+      "id": "koreatimes-hbm4e",
+      "title": "SK hynix ships 12-high HBM4E samples to customers",
+      "url": "https://www.koreatimes.co.kr/amp/business/tech-science/20260618/sk-hynix-ships-12-high-hbm4e-samples-to-customers",
+      "publisher": "The Korea Times",
+      "date": "2026-06-18"
+    },
+    {
+      "id": "hpcwire-hbm4e",
+      "title": "SK hynix ships 12-stack HBM4E samples to major AI customers",
+      "url": "https://www.hpcwire.com/off-the-wire/sk-hynix-ships-12-stack-hbm4e-samples-to-major-ai-customers/",
+      "publisher": "HPCwire",
+      "date": "2026-06-18"
     }
   ]
 }

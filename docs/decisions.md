@@ -27,6 +27,23 @@ Every entry links its proof — the decision file, ledger or run record, and rel
 
 ## Entries
 
+## D-019 | 2026-12-28 | Lanes are technical approaches; nations are tags
+
+Status: active
+Supersedes: the country-specific lane in D-018
+Evidence:
+  - Lanes: `hbm-asic` (Custom HBM accelerators), `pim` renamed Compute in or on memory
+Context: Paul asked that lanes cover technical approaches rather than national
+approaches, with national efforts labelled and filtered for context.
+Decision: Retire the *Domestic Chinese stack* and *Korean NPUs and software* lanes.
+Their chips move to a new *Custom HBM accelerators* lane tagged `regions: ["CN"]` or
+`["KR"]`; DeepInfer moves with the Ascend chips. The sovereign-program node, which is
+context rather than a technique, sits in the core lane. The PIM lane is renamed
+*Compute in or on memory* so stacked-DRAM designs fit. No node ids changed.
+Consequences: A country view is the Region filter, not a lane. Frozen prediction
+text that says "domestic Chinese chip" is unchanged.
+Revisit when: A national effort introduces a technique no existing lane covers.
+
 ## D-018 | 2026-12-28 | Track countries with region tags, not separate maps
 
 Status: active
@@ -37,7 +54,7 @@ Context: Paul asked for a Korea tracker on inference work. Options were a separa
 table, a separate map, or tags in the main timeline.
 Decision: Paul chose the main timeline. Nodes carry optional ISO country codes in
 `regions`; the site filters by them. Country-specific lanes are added only where no
-existing lane fits (here: Korean NPUs and software, since the map had no lane for HBM-based inference chips), so Korean models sit in the
+existing lane fits, so Korean models sit in the
 same lanes as the methods they build on.
 Consequences: Untagged nodes are not filtered, so a region view shows only what has
 been tagged. Tagging older nodes (US, CN) is optional backfill.
