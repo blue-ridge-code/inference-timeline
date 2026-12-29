@@ -4397,6 +4397,154 @@
       "caveat": "Ranked in \"Crossing the inference lanes\" (lane-crossing study, 2026-12-28). Rank 8 of 8; evidence tier SPECULATION. The window is a placement hint, not a forecast.",
       "verified_on": "2026-12-28",
       "metrics": []
+    },
+    {
+      "id": "ap-analog-drafter",
+      "lane": "convergence",
+      "label": "Noisy analog drafter, exact digital verifier",
+      "date": null,
+      "date_precision": "window",
+      "date_status": "speculative",
+      "kind": "adjacent_possible",
+      "actors": [],
+      "summary": "Run the speculative-decoding drafter on a noisy analog or optical chip; the digital verifier keeps output exact, so noise costs speed, not correctness.",
+      "why_now": "Our arithmetic: an analog 8B drafter for a 70B verifier cuts weight bytes per token about 32% (30.4 to 20.8 GB); with a 1B drafter the best case is about 5.4%. FOREST already puts a drafter on RRAM.",
+      "catch": "No one has measured how analog noise changes acceptance. Gains fade at batch 64, no shipping analog part has LLM-scale capacity, and a 4-bit 1B drafter in SRAM is a noise-free rival.",
+      "combines": [
+        "speculative",
+        "ms-aoc"
+      ],
+      "sources": [
+        "arxiv-2611.27701",
+        "arxiv-2505.09663"
+      ],
+      "window": {
+        "from": "2029-01",
+        "to": "2031-12"
+      },
+      "board_date": "2030-06",
+      "caveat": "Found in \"Speculations from unused lane pairs\" (addendum to the lane-crossing study, 2026-12-28). Evidence tier SPECULATION: no paper, talk or vendor statement found. The window is a placement hint, not a forecast.",
+      "verified_on": "2026-12-28",
+      "metrics": []
+    },
+    {
+      "id": "ap-ternary-photonic",
+      "lane": "convergence",
+      "label": "Ternary LLM weights on photonic arrays",
+      "date": null,
+      "date_precision": "window",
+      "date_status": "speculative",
+      "kind": "adjacent_possible",
+      "actors": [],
+      "summary": "Hold weights of only -1, 0 and +1 in an optical matrix unit, where three levels may be easier to set and hold than 4- or 8-bit ones.",
+      "why_now": "A ternary 8B model reads about 13.8 GB per pass at ideal 1.58-bit packing (our arithmetic); small optical networks have run ternary weights, and the analog-array version is already a paper (ReTern, PIM-LLM).",
+      "catch": "No open ternary model above a few billion parameters; ring drift of 70-100 pm per degree; the saving fades at batch 64; digital ternary designs claim most of the byte saving without noise.",
+      "combines": [
+        "bitnet-2b4t",
+        "homodyne"
+      ],
+      "sources": [
+        "arxiv-2409.01042",
+        "arxiv-2506.01140"
+      ],
+      "window": {
+        "from": "2029-06",
+        "to": "2032-06"
+      },
+      "board_date": "2031-01",
+      "caveat": "Found in \"Speculations from unused lane pairs\" (addendum to the lane-crossing study, 2026-12-28). Evidence tier SPECULATION: no paper, talk or vendor statement found. The window is a placement hint, not a forecast.",
+      "verified_on": "2026-12-28",
+      "metrics": []
+    },
+    {
+      "id": "ap-etched-trunk",
+      "lane": "convergence",
+      "label": "Etch only the layers versions share",
+      "date": null,
+      "date_precision": "window",
+      "date_status": "speculative",
+      "kind": "adjacent_possible",
+      "actors": [],
+      "summary": "Etch into ROM only the transformer blocks that barely change between model releases; keep the rest programmable so one chip outlives several versions.",
+      "why_now": "Block-level weight structure persists under post-training; etching blocks 0-25 of Llama 3.1 8B covers about 76% of weight bytes (our arithmetic). Strongest form: etch all, carry 1-bit deltas only where drift exceeds a threshold.",
+      "catch": "Version changes such as Llama 3 to 3.1 continued pretraining on every layer, and no per-layer diff is published; a 1-bit delta on all layers (BitDelta-style) reads about the same bytes; cheap respins weaken the case.",
+      "combines": [
+        "prh",
+        "taalas-hc1"
+      ],
+      "sources": [
+        "arxiv-2609.26147",
+        "arxiv-2402.10193"
+      ],
+      "window": {
+        "from": "2028-06",
+        "to": "2030-12"
+      },
+      "board_date": "2029-09",
+      "caveat": "Found in \"Speculations from unused lane pairs\" (addendum to the lane-crossing study, 2026-12-28). Evidence tier SPECULATION: no paper, talk or vendor statement found. The window is a placement hint, not a forecast.",
+      "verified_on": "2026-12-28",
+      "metrics": []
+    },
+    {
+      "id": "verified-semantic-cache",
+      "lane": "harness",
+      "label": "Decision-model-gated answer reuse",
+      "date": "2026-12-01",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [],
+      "summary": "A calibrated judge decides whether a cached answer to a similar prompt can be reused, so a hit costs one classifier pass instead of a full generation. Studied in vCache, Krites and a December 2026 empirical study; an open-source PR wires Jev in as the judge.",
+      "sources": [
+        "arxiv-2611.40702",
+        "arxiv-2502.03771",
+        "arxiv-2602.13165",
+        "gh-vector-cache-pr6"
+      ],
+      "caveat": "Emits fewer tokens only on hits; savings depend on traffic repetition. The PR details come from a search snippet; its date and merge status are unread. Reuse across model versions is mostly unpublished.",
+      "verified_on": "2026-12-28",
+      "metrics": []
+    },
+    {
+      "id": "cerebras-kv-in-sram",
+      "lane": "sram",
+      "label": "Cerebras sizes KV to on-wafer SRAM (Kimi K3)",
+      "date": "2026-10-22",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "event",
+      "actors": [
+        "Cerebras"
+      ],
+      "summary": "Serving Kimi K3 on 59 wafers, Cerebras puts each of the 24 dense layers on its own wafer with its KV cache in the remaining SRAM; hybrid linear attention and an 8-bit cache make it fit.",
+      "sources": [
+        "cerebras-trillion-deploy",
+        "arxiv-2511.03092"
+      ],
+      "regions": [
+        "US"
+      ],
+      "caveat": "Vendor claim. Vendors split three ways: Cerebras fits KV into SRAM; Groq and Nvidia grow SRAM or keep KV in Rubin DRAM; AWS parks it in DDR5 or HBM (per SemiAnalysis). Behavior above 256K tokens is undisclosed.",
+      "verified_on": "2026-12-28",
+      "metrics": []
+    },
+    {
+      "id": "ternary-analog-cim",
+      "lane": "ternary",
+      "label": "Ternary LLMs on analog in-memory arrays",
+      "date": "2025-03-31",
+      "date_precision": "day",
+      "date_status": "confirmed",
+      "kind": "paper",
+      "actors": [],
+      "summary": "PIM-LLM and ReTern map BitNet-style ternary weights onto analog compute-in-memory arrays and report most of the byte saving in simulation.",
+      "sources": [
+        "arxiv-2504.01994",
+        "arxiv-2506.01140"
+      ],
+      "caveat": "Simulation only. ReTern switched on 16 of 64 rows at a time to fit a 4-bit converter.",
+      "verified_on": "2026-12-28",
+      "metrics": []
     }
   ],
   "edges": [
@@ -5303,6 +5451,73 @@
       "from": "dsa",
       "to": "hisparse",
       "type": "enables"
+    },
+    {
+      "id": "speculative--would_combine--ap-analog-drafter",
+      "from": "speculative",
+      "to": "ap-analog-drafter",
+      "type": "would_combine"
+    },
+    {
+      "id": "ms-aoc--would_combine--ap-analog-drafter",
+      "from": "ms-aoc",
+      "to": "ap-analog-drafter",
+      "type": "would_combine"
+    },
+    {
+      "id": "bitnet-2b4t--would_combine--ap-ternary-photonic",
+      "from": "bitnet-2b4t",
+      "to": "ap-ternary-photonic",
+      "type": "would_combine"
+    },
+    {
+      "id": "homodyne--would_combine--ap-ternary-photonic",
+      "from": "homodyne",
+      "to": "ap-ternary-photonic",
+      "type": "would_combine"
+    },
+    {
+      "id": "prh--would_combine--ap-etched-trunk",
+      "from": "prh",
+      "to": "ap-etched-trunk",
+      "type": "would_combine"
+    },
+    {
+      "id": "taalas-hc1--would_combine--ap-etched-trunk",
+      "from": "taalas-hc1",
+      "to": "ap-etched-trunk",
+      "type": "would_combine"
+    },
+    {
+      "id": "jev--enables--verified-semantic-cache",
+      "from": "jev",
+      "to": "verified-semantic-cache",
+      "type": "enables"
+    },
+    {
+      "id": "cerebras-wse3--enables--cerebras-kv-in-sram",
+      "from": "cerebras-wse3",
+      "to": "cerebras-kv-in-sram",
+      "type": "enables"
+    },
+    {
+      "id": "mla--enables--cerebras-kv-in-sram",
+      "from": "mla",
+      "to": "cerebras-kv-in-sram",
+      "type": "enables",
+      "note": "KV compression as the enabler of SRAM residency"
+    },
+    {
+      "id": "bitnet--enables--ternary-analog-cim",
+      "from": "bitnet",
+      "to": "ternary-analog-cim",
+      "type": "enables"
+    },
+    {
+      "id": "ternary-analog-cim--would_combine--ap-ternary-photonic",
+      "from": "ternary-analog-cim",
+      "to": "ap-ternary-photonic",
+      "type": "would_combine"
     }
   ],
   "story": [
@@ -7332,6 +7547,97 @@
       "url": "https://arxiv.org/html/2603.09527v1",
       "publisher": "arXiv",
       "date": "2026-03"
+    },
+    {
+      "id": "arxiv-2611.27701",
+      "title": "FOREST: RRAM drafter for speculative decoding",
+      "url": "https://arxiv.org/pdf/2611.27701",
+      "publisher": "arXiv",
+      "date": "2026-11"
+    },
+    {
+      "id": "arxiv-2505.09663",
+      "title": "Analog Foundation Models",
+      "url": "https://arxiv.org/html/2505.09663v3",
+      "publisher": "IBM Research (NeurIPS 2025)",
+      "date": "2025-05"
+    },
+    {
+      "id": "arxiv-2409.01042",
+      "title": "Optical neural network with ternary weights",
+      "url": "https://arxiv.org/abs/2409.01042v1",
+      "publisher": "arXiv",
+      "date": "2024-09"
+    },
+    {
+      "id": "arxiv-2506.01140",
+      "title": "ReTern: ternary LLMs on analog compute-in-memory",
+      "url": "https://arxiv.org/abs/2506.01140",
+      "publisher": "arXiv",
+      "date": "2025-06"
+    },
+    {
+      "id": "arxiv-2504.01994",
+      "title": "PIM-LLM: ternary LLMs on analog processing-in-memory",
+      "url": "https://arxiv.org/abs/2504.01994",
+      "publisher": "arXiv",
+      "date": "2025-03-31"
+    },
+    {
+      "id": "arxiv-2609.26147",
+      "title": "Block-level weight-space structure persists under post-training",
+      "url": "https://arxiv.org/pdf/2609.26147",
+      "publisher": "arXiv",
+      "date": "2026-09"
+    },
+    {
+      "id": "arxiv-2402.10193",
+      "title": "BitDelta: your fine-tune may only be worth one bit",
+      "url": "https://arxiv.org/abs/2402.10193",
+      "publisher": "NeurIPS 2024",
+      "date": "2024-02"
+    },
+    {
+      "id": "arxiv-2611.40702",
+      "title": "Synchronous verified semantic caching: an empirical study",
+      "url": "https://arxiv.org/abs/2611.40702",
+      "publisher": "arXiv",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "arxiv-2502.03771",
+      "title": "vCache: verified semantic prompt caching",
+      "url": "https://arxiv.org/pdf/2502.03771",
+      "publisher": "ICLR 2026",
+      "date": "2025-02"
+    },
+    {
+      "id": "arxiv-2602.13165",
+      "title": "Krites: semantic caching with a judge",
+      "url": "https://arxiv.org/pdf/2602.13165",
+      "publisher": "arXiv",
+      "date": "2026-02"
+    },
+    {
+      "id": "gh-vector-cache-pr6",
+      "title": "vector-cache PR #6: Jev judge for semantic cache hits",
+      "url": "https://github.com/shivendrasoni/vector-cache/pull/6",
+      "publisher": "GitHub",
+      "date": null
+    },
+    {
+      "id": "cerebras-trillion-deploy",
+      "title": "How we deploy trillion-parameter frontier models on Cerebras",
+      "url": "https://www.cerebras.ai/blog/how-we-deploy-trillion-parameter-frontier-models-on-cerebras",
+      "publisher": "Cerebras",
+      "date": "2026-10-22"
+    },
+    {
+      "id": "arxiv-2511.03092",
+      "title": "SnapStream: fixed-size KV compression on SN40L",
+      "url": "https://arxiv.org/html/2511.03092",
+      "publisher": "SambaNova (arXiv)",
+      "date": "2025-11"
     }
   ]
 }

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Speculation scouting
+- Added three SPECULATION-tier adjacent-possible nodes from unused lane pairs (see `docs/research/speculations.md`): noisy analog drafter with an exact digital verifier, ternary weights on photonic arrays, and etching only the layers versions share. Added three by-products as ordinary nodes: decision-model-gated answer reuse (harness), Cerebras sizing KV to on-wafer SRAM (vendor claim), and ternary LLMs on analog in-memory arrays (simulation). 13 sources added. No predictions added.
+
 ### Lane-crossing study
 - Added eight adjacent-possible nodes from crossing the technique lanes (see `docs/research/lane-crossing.md`), each with its combining inputs, and HiSparse (sparse KV offload, in SGLang) as a partial realization of the first. 14 sources added. No predictions added.
 
