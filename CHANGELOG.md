@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Gap scan
+- Added 62 nodes for published work cited in the project's research notes but missing from the timeline, including lane pairs already realized in print (see `docs/research/gap-scan.md`). Attached 195 further sources to existing nodes. Linked published work to the adjacent-possible ideas it partly realizes. No predictions added.
+
 ### Speculation scouting
 - Added three SPECULATION-tier adjacent-possible nodes from unused lane pairs (see `docs/research/speculations.md`): noisy analog drafter with an exact digital verifier, ternary weights on photonic arrays, and etching only the layers versions share. Added three by-products as ordinary nodes: decision-model-gated answer reuse (harness), Cerebras sizing KV to on-wafer SRAM (vendor claim), and ternary LLMs on analog in-memory arrays (simulation). 13 sources added. No predictions added.
 
